@@ -1,6 +1,7 @@
 package com.renegadeimmortal.network;
 
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
+import com.renegadeimmortal.cultivation.PlayerCultivationData.BreakthroughResult;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -21,16 +22,16 @@ public record BreakthroughPacket() {
             ServerPlayer player = context.getSender();
             if (player == null) return;
 
-            if (PlayerCultivationData.performBreakthrough(player)) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            BreakthroughResult result = PlayerCultivationData.attemptBreakthrough(player);
+            switch (result) {
+                case SUCCESS -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "§6Прорыв свершился! Новая ступень: §e"
                                 + PlayerCultivationData.getStage(player)));
-            } else if (PlayerCultivationData.getCultivationLevel(player)
-                    >= PlayerCultivationData.MAX_QI_CONDENSATION_LEVEL) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                case FAILURE -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "§cПрорыв не удался! Потеряна часть Ци, повреждены культивация и меридианы."));
+                case CULTIVATION_LIMIT -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "§eВы достигли 15-го уровня Сгущения Ци. Дальнейший путь будет открыт в следующем этапе развития мода."));
-            } else {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                case INSUFFICIENT_QI -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "§cДля прорыва необходимо полностью накопить Ци."));
             }
             NetworkHandler.sync(player);
