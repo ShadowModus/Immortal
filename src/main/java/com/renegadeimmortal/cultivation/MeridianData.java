@@ -6,12 +6,14 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Persistent state of the player's internal energy channels.
- * Values are server-owned and stored inside the existing player data compound.
+ * The legacy channel value is retained for compatibility while each channel
+ * is now represented by three independently persistent sections.
  */
 public final class MeridianData {
     public static final int MAX_INTEGRITY = 100;
     private static final String ROOT_KEY = "RenegadeImmortal";
     private static final String MERIDIANS_KEY = "Meridians";
+    private static final String SEGMENTS_KEY = "MeridianSegments";
 
     public static final String[] CHANNELS = {
             "Центральный канал",
@@ -24,16 +26,25 @@ public final class MeridianData {
             "Управляющий канал"
     };
 
+    public static final String[] SEGMENTS = {
+            "Начальный участок",
+            "Средний участок",
+            "Конечный участок"
+    };
+
     private MeridianData() {
     }
 
-    private static CompoundTag getChannels(Player player) {
+    private static CompoundTag getCultivationRoot(Player player) {
         CompoundTag root = player.getPersistentData();
         if (!root.contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
             root.put(ROOT_KEY, new CompoundTag());
         }
+        return root.getCompound(ROOT_KEY);
+    }
 
-        CompoundTag cultivation = root.getCompound(ROOT_KEY);
+    private static CompoundTag getChannels(Player player) {
+        CompoundTag cultivation = getCultivationRoot(player);
         if (!cultivation.contains(MERIDIANS_KEY, Tag.TAG_COMPOUND)) {
             cultivation.put(MERIDIANS_KEY, new CompoundTag());
         }
@@ -49,49 +60,109 @@ public final class MeridianData {
         return channels;
     }
 
+    /**
+     * Lazily migrates old channel-only saves by copying the old integrity
+     * value into all three sections. Existing player data is never discarded.
+     */
+    private static CompoundTag getSegments(Player player, String channel) {
+        if (!isKnownChannel(channel)) return new CompoundTag();
+
+        CompoundTag cultivation = getCultivationRoot(player);
+        CompoundTag channels = getChannels(player);
+        if (!cultivation.contains(SEGMENTS_KEY, Tag.TAG_COMPOUND)) {
+            cultivation.put(SEGMENTS_KEY, new CompoundTag());
+        }
+
+        CompoundTag allSegments = cultivation.getCompound(SEGMENTS_KEY);
+        if (!allSegments.contains(channel, Tag.TAG_COMPOUND)) {
+            CompoundTag migrated = new CompoundTag();
+            int oldIntegrity = clamp(channels.getInt(channel));
+            for (String segment : SEGMENTS) {
+                migrated.putInt(segment, oldIntegrity);
+            }
+            allSegments.put(channel, migrated);
+        }
+
+        CompoundTag segments = allSegments.getCompound(channel);
+        for (String segment : SEGMENTS) {
+            if (!segments.contains(segment, Tag.TAG_INT)) {
+                segments.putInt(segment, clamp(channels.getInt(channel)));
+            } else {
+                segments.putInt(segment, clamp(segments.getInt(segment)));
+            }
+        }
+        updateLegacyIntegrity(channels, channel, segments);
+        return segments;
+    }
+
     private static int clamp(int value) {
         return Math.max(0, Math.min(MAX_INTEGRITY, value));
     }
 
+    private static void updateLegacyIntegrity(CompoundTag channels, String channel, CompoundTag segments) {
+        int total = 0;
+        for (String segment : SEGMENTS) total += segments.getInt(segment);
+        channels.putInt(channel, total / SEGMENTS.length);
+    }
+
     public static int getIntegrity(Player player, String channel) {
         if (!isKnownChannel(channel)) return 0;
-        return getChannels(player).getInt(channel);
+        CompoundTag segments = getSegments(player, channel);
+        int total = 0;
+        for (String segment : SEGMENTS) total += segments.getInt(segment);
+        return total / SEGMENTS.length;
+    }
+
+    public static int getSegmentIntegrity(Player player, String channel, String segment) {
+        if (!isKnownChannel(channel) || !isKnownSegment(segment)) return 0;
+        return getSegments(player, channel).getInt(segment);
+    }
+
+    public static void damageSegment(Player player, String channel, String segment, int amount) {
+        if (amount <= 0 || !isKnownChannel(channel) || !isKnownSegment(segment)) return;
+        CompoundTag segments = getSegments(player, channel);
+        segments.putInt(segment, clamp(segments.getInt(segment) - amount));
+        updateLegacyIntegrity(getChannels(player), channel, segments);
+    }
+
+    public static void restoreSegment(Player player, String channel, String segment, int amount) {
+        if (amount <= 0 || !isKnownChannel(channel) || !isKnownSegment(segment)) return;
+        CompoundTag segments = getSegments(player, channel);
+        segments.putInt(segment, clamp(segments.getInt(segment) + amount));
+        updateLegacyIntegrity(getChannels(player), channel, segments);
     }
 
     public static void damage(Player player, String channel, int amount) {
         if (amount <= 0 || !isKnownChannel(channel)) return;
-        CompoundTag channels = getChannels(player);
-        channels.putInt(channel, clamp(channels.getInt(channel) - amount));
+        CompoundTag segments = getSegments(player, channel);
+        for (String segment : SEGMENTS) {
+            segments.putInt(segment, clamp(segments.getInt(segment) - amount));
+        }
+        updateLegacyIntegrity(getChannels(player), channel, segments);
     }
 
     public static void restore(Player player, String channel, int amount) {
         if (amount <= 0 || !isKnownChannel(channel)) return;
-        CompoundTag channels = getChannels(player);
-        channels.putInt(channel, clamp(channels.getInt(channel) + amount));
+        CompoundTag segments = getSegments(player, channel);
+        for (String segment : SEGMENTS) {
+            segments.putInt(segment, clamp(segments.getInt(segment) + amount));
+        }
+        updateLegacyIntegrity(getChannels(player), channel, segments);
     }
 
     public static void damageAll(Player player, int amount) {
         if (amount <= 0) return;
-        CompoundTag channels = getChannels(player);
-        for (String channel : CHANNELS) {
-            channels.putInt(channel, clamp(channels.getInt(channel) - amount));
-        }
+        for (String channel : CHANNELS) damage(player, channel, amount);
     }
 
     public static void restoreAll(Player player, int amount) {
         if (amount <= 0) return;
-        CompoundTag channels = getChannels(player);
-        for (String channel : CHANNELS) {
-            channels.putInt(channel, clamp(channels.getInt(channel) + amount));
-        }
+        for (String channel : CHANNELS) restore(player, channel, amount);
     }
 
     public static int getAverageIntegrity(Player player) {
-        CompoundTag channels = getChannels(player);
         int total = 0;
-        for (String channel : CHANNELS) {
-            total += channels.getInt(channel);
-        }
+        for (String channel : CHANNELS) total += getIntegrity(player, channel);
         return total / CHANNELS.length;
     }
 
@@ -104,9 +175,12 @@ public final class MeridianData {
     }
 
     private static boolean isKnownChannel(String channel) {
-        for (String known : CHANNELS) {
-            if (known.equals(channel)) return true;
-        }
+        for (String known : CHANNELS) if (known.equals(channel)) return true;
+        return false;
+    }
+
+    private static boolean isKnownSegment(String segment) {
+        for (String known : SEGMENTS) if (known.equals(segment)) return true;
         return false;
     }
 }
