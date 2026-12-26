@@ -3,12 +3,15 @@ package com.renegadeimmortal.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Meridian inspection presented as an illustrated page from an ancient bamboo-bound manual. */
 public final class MeridianScreen extends Screen {
     private static final int BOOK_WIDTH = 640;
     private static final int BOOK_HEIGHT = 430;
     private static final int ROW_HEIGHT = 25;
+    private static final ResourceLocation HERITAGE_PANEL = new ResourceLocation("renegadeimmortal", "textures/gui/heritage_panel.png");
+    private static final ResourceLocation CULTIVATOR_FIGURE = new ResourceLocation("renegadeimmortal", "textures/gui/meridian_cultivator.png");
     private int selectedChannel;
 
     private static Component readable(String value) {
@@ -55,31 +58,15 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawBambooBook(GuiGraphics g, int left, int top, int right, int bottom) {
-        // Carved jade inheritance tablet with gold inlay and subtle spiritual veins.
-        g.fill(left, top + 4, right, bottom, 0xFF061312);
-        g.fill(left + 3, top + 1, right - 3, bottom - 2, 0xFFB98D48);
-        g.fill(left + 7, top + 5, right - 7, bottom - 6, 0xFF0A211F);
-        g.fill(left + 11, top + 9, right - 11, bottom - 10, 0xFF17433D);
-        g.fill(left + 15, top + 13, right - 15, bottom - 14, 0xFF20594E);
-        g.fill(left + 15, top + 13, right - 15, top + 16, 0xFFD8B36B);
-        g.fill(left + 15, bottom - 17, right - 15, bottom - 14, 0xFFD8B36B);
-
-        // Gold seal marks along the artifact edges.
-        for (int i = 0; i < 9; i++) {
-            int yy = top + 20 + i * Math.max(1, (bottom - top - 48) / 9);
-            g.fill(left + 2, yy, left + 10, yy + 3, 0xFFFFD98A);
-            g.fill(right - 10, yy, right - 2, yy + 3, 0xFFFFD98A);
-        }
-        // Faint jade veins, deliberately low contrast.
-        for (int i = 0; i < 11; i++) {
-            int yy = top + 56 + i * 31;
-            if (yy < bottom - 18) {
-                g.fill(left + 20, yy, right - 20, yy + 1, 0x224EC5A0);
-            }
-        }
-        // Inner gold inlay.
-        g.fill(left + 15, top + 42, right - 15, top + 43, 0xFFB98D48);
-        g.fill(left + 16, top + 44, right - 16, top + 45, 0x6689C7A8);
+        // Reuse the painted inheritance-art texture so both cultivation screens share one art direction.
+        int w = right - left;
+        int h = bottom - top;
+        g.pose().pushPose();
+        g.pose().translate(left, top, 0);
+        g.pose().scale(w / 64.0F, h / 40.0F, 1.0F);
+        g.blit(HERITAGE_PANEL, 0, 0, 0, 0, 64, 40, 64, 40);
+        g.pose().popPose();
+        g.fill(left + 18, top + 50, right - 18, bottom - 30, 0x7A071412);
     }
 
     private void drawHeader(GuiGraphics g, int left, int top, int panelW) {
@@ -177,38 +164,10 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawCultivatorFigure(GuiGraphics g, int x, int y) {
-        int ink = 0xFF806345;
-        int body = 0xFFB6A17B;
-        int meridian = 0xFF78966A;
-        // A simplified ink-and-wash human figure, like a diagram in a cultivation manual.
-        g.fill(x + 55, y + 1, x + 125, y + 62, 0x227D966A);
-        g.fill(x + 78, y + 10, x + 102, y + 42, ink);
-        g.fill(x + 81, y + 13, x + 99, y + 39, body);
-        g.fill(x + 48, y + 48, x + 132, y + 76, ink);
-        g.fill(x + 51, y + 51, x + 129, y + 73, body);
-        g.fill(x + 58, y + 69, x + 122, y + 157, ink);
-        g.fill(x + 62, y + 72, x + 118, y + 153, body);
-        g.fill(x + 27, y + 57, x + 57, y + 75, ink);
-        g.fill(x + 123, y + 57, x + 153, y + 75, ink);
-        g.fill(x + 31, y + 70, x + 49, y + 166, body);
-        g.fill(x + 131, y + 70, x + 149, y + 166, body);
-        g.fill(x + 64, y + 150, x + 86, y + 220, ink);
-        g.fill(x + 94, y + 150, x + 116, y + 220, ink);
-        g.fill(x + 67, y + 153, x + 83, y + 216, body);
-        g.fill(x + 97, y + 153, x + 113, y + 216, body);
-
-        route(g, x + 90, y + 41, x + 90, y + 205, meridian, 3);
-        route(g, x + 73, y + 58, x + 73, y + 143, meridian, 2);
-        route(g, x + 107, y + 58, x + 107, y + 143, meridian, 2);
-        route(g, x + 57, y + 91, x + 123, y + 91, routeColor(1), 3);
-        route(g, x + 53, y + 108, x + 127, y + 108, routeColor(2), 3);
-        route(g, x + 59, y + 128, x + 121, y + 128, routeColor(3), 3);
-        route(g, x + 65, y + 143, x + 115, y + 143, routeColor(4), 3);
-        route(g, x + 90, y + 159, x + 38, y + 164, routeColor(5), 2);
-        route(g, x + 90, y + 159, x + 142, y + 164, routeColor(5), 2);
-        g.fill(x + 82, y + 135, x + 98, y + 151, 0xFF9D7441);
-        g.fill(x + 86, y + 139, x + 94, y + 147, 0xFFE8D6A9);
-        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 90, y + 224, 0xFFFFD98A);
+        // Original lotus-seated cultivator illustration with glowing meridian routes.
+        g.blit(CULTIVATOR_FIGURE, x + 36, y + 8, 0, 0, 64, 96, 64, 96);
+        g.drawCenteredString(font, readable("ДУХОВНОЕ ТЕЛО"), x + 68, y + 207, 0xFFFFD98A);
+        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 68, y + 221, 0xFFE7D8B8);
     }
 
     private void route(GuiGraphics g, int x1, int y1, int x2, int y2, int color, int thickness) {
