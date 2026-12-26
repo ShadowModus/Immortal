@@ -165,10 +165,11 @@ public final class PlayerCultivationData {
         int injury = getCultivationInjury(player);
         int preparation = getBreakthroughPreparation(player);
 
-        // Preparation is built by meditating at full Qi; each point adds 0.2 percentage points.
-        double successChance = 76.0D - level * 1.35D
+        // Low preparation is intentionally risky; full preparation gives a strong but not guaranteed chance.
+        // At level 0 with healthy meridians and no injury: 25% preparation = 46.15%, 100% = 87.4%.
+        double successChance = 27.0D - level * 1.35D
                 + (meridianHealth - 70) * 0.18D
-                - injury * 0.30D + preparation * 0.20D;
+                - injury * 0.30D + preparation * 0.55D;
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
