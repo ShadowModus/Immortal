@@ -19,10 +19,10 @@ public final class CultivationScreen extends Screen {
         int centerX = width / 2;
         meditationButton = addRenderableWidget(Button.builder(meditationLabel(), button ->
                         NetworkHandler.sendToServer(new ToggleMeditationPacket()))
-                .bounds(centerX - 100, height / 2 + 48, 200, 20)
+                .bounds(centerX - 100, height / 2 + 68, 200, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
-                .bounds(centerX - 100, height / 2 + 74, 200, 20)
+                .bounds(centerX - 100, height / 2 + 94, 200, 20)
                 .build());
     }
 
