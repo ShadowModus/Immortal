@@ -14,6 +14,8 @@ public final class PlayerCultivationData {
     private static final String MEDITATING_KEY = "Meditating";
     private static final String CULTIVATION_INJURY_KEY = "CultivationInjury";
     private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
+    private static final String BREAKTHROUGH_PREPARATION_KEY = "BreakthroughPreparation";
+    public static final int MAX_BREAKTHROUGH_PREPARATION = 100;
 
     public enum BreakthroughResult {
         SUCCESS,
@@ -36,6 +38,7 @@ public final class PlayerCultivationData {
         if (!data.contains(QI_KEY, Tag.TAG_LONG)) data.putLong(QI_KEY, 0L);
         if (!data.contains(CULTIVATION_INJURY_KEY, Tag.TAG_INT)) data.putInt(CULTIVATION_INJURY_KEY, 0);
         if (!data.contains(MEDITATION_TICKS_KEY, Tag.TAG_INT)) data.putInt(MEDITATION_TICKS_KEY, 0);
+        if (!data.contains(BREAKTHROUGH_PREPARATION_KEY, Tag.TAG_INT)) data.putInt(BREAKTHROUGH_PREPARATION_KEY, 0);
         return data;
     }
 
@@ -98,6 +101,22 @@ public final class PlayerCultivationData {
 
     public static void setMeditationTicks(Player player, int ticks) {
         getData(player).putInt(MEDITATION_TICKS_KEY, Math.max(0, ticks));
+    }
+
+    public static int getBreakthroughPreparation(Player player) {
+        return Math.max(0, Math.min(MAX_BREAKTHROUGH_PREPARATION,
+                getData(player).getInt(BREAKTHROUGH_PREPARATION_KEY)));
+    }
+
+    public static void addBreakthroughPreparation(Player player, int amount) {
+        if (amount <= 0) return;
+        CompoundTag data = getData(player);
+        data.putInt(BREAKTHROUGH_PREPARATION_KEY,
+                Math.min(MAX_BREAKTHROUGH_PREPARATION, data.getInt(BREAKTHROUGH_PREPARATION_KEY) + amount));
+    }
+
+    private static void resetBreakthroughPreparation(Player player) {
+        getData(player).putInt(BREAKTHROUGH_PREPARATION_KEY, 0);
     }
 
     public static BreakthroughResult attemptBreakthrough(Player player) {
