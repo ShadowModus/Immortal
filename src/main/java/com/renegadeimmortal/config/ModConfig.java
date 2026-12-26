@@ -11,11 +11,11 @@ public final class ModConfig {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.push("cultivation");
         QI_PER_SECOND = builder
-                .comment("Количество Ци, получаемое за одну секунду медитации.")
-                .defineInRange("qiPerSecond", 1, 1, 100_000);
+                .comment("Количество Ци, получаемое за одну секунду медитации. Стартовое значение подобрано для короткого начального этапа.")
+                .defineInRange("qiPerSecond", 5, 1, 100_000);
         MAX_QI = builder
-                .comment("Максимальный запас Ци игрока на текущем этапе разработки.")
-                .defineInRange("maxQi", 1_000_000L, 1L, Long.MAX_VALUE);
+                .comment("Временный предел Ци для начального этапа смертного; позднее будет заменён порогами стадий.")
+                .defineInRange("maxQi", 600L, 1L, Long.MAX_VALUE);
         builder.pop();
         SPEC = builder.build();
     }
