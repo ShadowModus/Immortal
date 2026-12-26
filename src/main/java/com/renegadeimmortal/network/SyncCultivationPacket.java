@@ -11,14 +11,15 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, boolean meditating) {
+public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, boolean meditating, int preparation) {
     public static SyncCultivationPacket from(ServerPlayer player) {
         return new SyncCultivationPacket(
                 PlayerCultivationData.getQi(player),
                 ModConfig.MAX_QI.get(),
                 PlayerCultivationData.getStage(player),
                 PlayerCultivationData.getCultivationLevel(player),
-                PlayerCultivationData.isMeditating(player)
+                PlayerCultivationData.isMeditating(player),
+                PlayerCultivationData.getBreakthroughPreparation(player)
         );
     }
 
@@ -28,6 +29,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         buffer.writeUtf(packet.stage, 128);
         buffer.writeVarInt(packet.level);
         buffer.writeBoolean(packet.meditating);
+        buffer.writeVarInt(packet.preparation);
     }
 
     public static SyncCultivationPacket decode(FriendlyByteBuf buffer) {
@@ -36,7 +38,8 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 buffer.readLong(),
                 buffer.readUtf(128),
                 buffer.readVarInt(),
-                buffer.readBoolean()
+                buffer.readBoolean(),
+                buffer.readVarInt()
         );
     }
 
@@ -44,7 +47,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientCultivationData.update(
-                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.meditating)));
+                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.meditating, packet.preparation)));
         context.setPacketHandled(true);
     }
 }
