@@ -19,9 +19,9 @@ public final class MeridianScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         int panelW = Math.min(BOOK_WIDTH, width - 16);
-        int panelH = Math.min(BOOK_HEIGHT, height - 34);
+        int panelH = Math.min(BOOK_HEIGHT, height - 12);
         int left = (width - panelW) / 2;
-        int top = Math.max(4, (height - panelH) / 2 - 7);
+        int top = Math.max(4, (height - panelH) / 2);
         int right = left + panelW;
         int bottom = top + panelH;
 
@@ -43,8 +43,8 @@ public final class MeridianScreen extends Screen {
         drawChannelHeader(g, listLeft, listRight, contentTop);
         drawChannelRows(g, listLeft, listRight, contentTop);
 
-        int detailTop = contentTop + 232;
-        drawDetailPage(g, left, right, detailTop, bottom - 37, panelW);
+        int detailTop = contentTop + 220;
+        drawDetailPage(g, left, right, detailTop, bottom - 34, panelW);
 
         drawBackButton(g, left + panelW / 2 - 55, bottom - 29, 110, 20, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
@@ -281,8 +281,8 @@ public final class MeridianScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            int panelH = Math.min(BOOK_HEIGHT, height - 34);
-            int top = Math.max(4, (height - panelH) / 2 - 7);
+            int panelH = Math.min(BOOK_HEIGHT, height - 12);
+            int top = Math.max(4, (height - panelH) / 2);
             int left = (width - Math.min(BOOK_WIDTH, width - 16)) / 2;
             int bottom = top + panelH;
             int listLeft = left + 228;
