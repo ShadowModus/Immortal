@@ -6,16 +6,18 @@ public final class ClientCultivationData {
     private static String stage = "Смертный";
     private static int level;
     private static boolean meditating;
+    private static int preparation;
 
     private ClientCultivationData() {
     }
 
-    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, boolean newMeditating) {
+    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, boolean newMeditating, int newPreparation) {
         qi = Math.max(0L, newQi);
         maxQi = Math.max(1L, newMaxQi);
         stage = newStage == null || newStage.isBlank() ? "Смертный" : newStage;
         level = Math.max(0, Math.min(15, newLevel));
         meditating = newMeditating;
+        preparation = Math.max(0, Math.min(100, newPreparation));
     }
 
     public static long getQi() {
@@ -36,6 +38,10 @@ public final class ClientCultivationData {
 
     public static boolean isMeditating() {
         return meditating;
+    }
+
+    public static int getPreparation() {
+        return preparation;
     }
 
     public static boolean canBreakthrough() {
