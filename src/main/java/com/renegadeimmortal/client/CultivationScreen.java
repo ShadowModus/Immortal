@@ -1,0 +1,78 @@
+package com.renegadeimmortal.client;
+
+import com.renegadeimmortal.network.NetworkHandler;
+import com.renegadeimmortal.network.ToggleMeditationPacket;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class CultivationScreen extends Screen {
+    private Button meditationButton;
+
+    public CultivationScreen() {
+        super(Component.translatable("screen.renegadeimmortal.cultivation"));
+    }
+
+    @Override
+    protected void init() {
+        int centerX = width / 2;
+        meditationButton = addRenderableWidget(Button.builder(meditationLabel(), button ->
+                        NetworkHandler.sendToServer(new ToggleMeditationPacket()))
+                .bounds(centerX - 100, height / 2 + 48, 200, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
+                .bounds(centerX - 100, height / 2 + 74, 200, 20)
+                .build());
+    }
+
+    private Component meditationLabel() {
+        return Component.translatable(ClientCultivationData.isMeditating()
+                ? "button.renegadeimmortal.stop_meditation"
+                : "button.renegadeimmortal.start_meditation");
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        int centerX = width / 2;
+        int panelLeft = centerX - 125;
+        int panelTop = height / 2 - 88;
+
+        graphics.fill(panelLeft, panelTop, panelLeft + 250, panelTop + 218, 0xE8201B25);
+        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + 248, panelTop + 216, 0xE810111A);
+        graphics.drawCenteredString(font, title, centerX, panelTop + 12, 0xFFE6C77A);
+        graphics.drawString(font, Component.translatable("screen.renegadeimmortal.stage",
+                ClientCultivationData.getStage()), panelLeft + 18, panelTop + 43, 0xFFFFFFFF);
+        graphics.drawString(font, Component.translatable("screen.renegadeimmortal.qi",
+                ClientCultivationData.getQi(), ClientCultivationData.getMaxQi()),
+                panelLeft + 18, panelTop + 66, 0xFF8FD8F0);
+
+        int barLeft = panelLeft + 18;
+        int barTop = panelTop + 91;
+        int barWidth = 214;
+        graphics.fill(barLeft, barTop, barLeft + barWidth, barTop + 8, 0xFF34313B);
+        double ratio = Math.min(1.0D, (double) ClientCultivationData.getQi()
+                / (double) ClientCultivationData.getMaxQi());
+        graphics.fill(barLeft, barTop, barLeft + (int) (barWidth * ratio), barTop + 8, 0xFF56A9C9);
+
+        graphics.drawString(font, Component.translatable("screen.renegadeimmortal.meditation",
+                Component.translatable(ClientCultivationData.isMeditating()
+                        ? "screen.renegadeimmortal.active"
+                        : "screen.renegadeimmortal.inactive")),
+                panelLeft + 18, panelTop + 113, 0xFFDDDDDD);
+        graphics.drawCenteredString(font,
+                Component.translatable("screen.renegadeimmortal.hint"),
+                centerX, panelTop + 151, 0xFFAAA5B0);
+
+        if (meditationButton != null) {
+            meditationButton.setMessage(meditationLabel());
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
