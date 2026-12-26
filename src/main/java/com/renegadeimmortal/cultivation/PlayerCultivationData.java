@@ -22,6 +22,7 @@ public final class PlayerCultivationData {
         SUCCESS,
         FAILURE,
         INSUFFICIENT_QI,
+        INSUFFICIENT_PREPARATION,
         CULTIVATION_LIMIT
     }
 
@@ -127,15 +128,19 @@ public final class PlayerCultivationData {
 
         long requiredQi = ModConfig.MAX_QI.get();
         if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
+        if (getBreakthroughPreparation(player) < MIN_BREAKTHROUGH_PREPARATION) {
+            return BreakthroughResult.INSUFFICIENT_PREPARATION;
+        }
 
         int level = getCultivationLevel(player);
         int meridianHealth = MeridianData.getAverageIntegrity(player);
         int injury = getCultivationInjury(player);
+        int preparation = getBreakthroughPreparation(player);
 
-        // Early breakthroughs are forgiving; later ones demand better preparation.
-        double successChance = 96.0D - level * 1.35D
+        // Preparation is built by meditating at full Qi; each point adds 0.2 percentage points.
+        double successChance = 76.0D - level * 1.35D
                 + (meridianHealth - 70) * 0.18D
-                - injury * 0.30D;
+                - injury * 0.30D + preparation * 0.20D;
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
@@ -145,6 +150,7 @@ public final class PlayerCultivationData {
         if (player.getRandom().nextDouble() < successChance / 100.0D) {
             data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
             data.putInt(LEVEL_KEY, level + 1);
+            resetBreakthroughPreparation(player);
             return BreakthroughResult.SUCCESS;
         }
 
@@ -153,6 +159,7 @@ public final class PlayerCultivationData {
         data.putLong(QI_KEY, Math.max(0L, data.getLong(QI_KEY) - qiLoss));
         damageCultivation(player, 10 + level);
         MeridianData.damageAll(player, 7 + level / 3);
+        resetBreakthroughPreparation(player);
         return BreakthroughResult.FAILURE;
     }
 
