@@ -2,6 +2,7 @@ package com.renegadeimmortal.client;
 
 import com.renegadeimmortal.RenegadeImmortal;
 import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -12,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 public final class CultivationKeyMappings {
     public static final KeyMapping OPEN_CULTIVATION = new KeyMapping(
             "key.renegadeimmortal.open_cultivation",
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_K,
             "key.categories.renegadeimmortal"
     );
