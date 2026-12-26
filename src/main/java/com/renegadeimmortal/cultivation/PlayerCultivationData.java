@@ -59,6 +59,15 @@ public final class PlayerCultivationData {
         data.putLong(QI_KEY, Math.min(updated, maximum));
     }
 
+    public static boolean spendQi(Player player, long amount) {
+        if (amount <= 0L) return false;
+        CompoundTag data = getData(player);
+        long current = data.getLong(QI_KEY);
+        if (current < amount) return false;
+        data.putLong(QI_KEY, current - amount);
+        return true;
+    }
+
     public static int getCultivationLevel(Player player) {
         return Math.max(0, Math.min(MAX_QI_CONDENSATION_LEVEL,
                 getData(player).getInt(LEVEL_KEY)));
@@ -152,7 +161,7 @@ public final class PlayerCultivationData {
         }
 
         int level = getCultivationLevel(player);
-        int meridianHealth = MeridianData.getAverageIntegrity(player);
+        int meridianHealth = MeridianData.getFlowEfficiencyPercent(player);
         int injury = getCultivationInjury(player);
         int preparation = getBreakthroughPreparation(player);
 
@@ -178,6 +187,12 @@ public final class PlayerCultivationData {
         data.putLong(QI_KEY, Math.max(0L, data.getLong(QI_KEY) - qiLoss));
         damageCultivation(player, 10 + level);
         MeridianData.damageAll(player, 7 + level / 3);
+        // Backlash leaves residue in the channels, creating blockages that must be cleared.
+        for (String channel : MeridianData.CHANNELS) {
+            for (String segment : MeridianData.SEGMENTS) {
+                MeridianData.addBlockage(player, channel, segment, 3 + level / 2);
+            }
+        }
         resetBreakthroughPreparation(player);
         return BreakthroughResult.FAILURE;
     }
