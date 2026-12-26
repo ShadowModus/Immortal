@@ -90,6 +90,12 @@ public final class ModCommands {
             String color = integrity >= 80 ? "§a" : integrity >= 50 ? "§e" : "§c";
             player.sendSystemMessage(Component.literal(color + channel + "§r: " + integrity
                     + "/" + MeridianData.MAX_INTEGRITY));
+            for (String segment : MeridianData.SEGMENTS) {
+                int segmentIntegrity = MeridianData.getSegmentIntegrity(player, channel, segment);
+                String segmentColor = segmentIntegrity >= 80 ? "§a" : segmentIntegrity >= 50 ? "§e" : "§c";
+                player.sendSystemMessage(Component.literal("  " + segmentColor + "• " + segment + "§r: "
+                        + segmentIntegrity + "/" + MeridianData.MAX_INTEGRITY));
+            }
         }
         return Command.SINGLE_SUCCESS;
     }
