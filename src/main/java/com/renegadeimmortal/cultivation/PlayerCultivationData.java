@@ -119,16 +119,16 @@ public final class PlayerCultivationData {
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
-        data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
         data.putBoolean(MEDITATING_KEY, false);
         data.putInt(MEDITATION_TICKS_KEY, 0);
 
         if (player.getRandom().nextDouble() < successChance / 100.0D) {
+            data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
             data.putInt(LEVEL_KEY, level + 1);
             return BreakthroughResult.SUCCESS;
         }
 
-        // Failed breakthrough: Qi backlash, internal injury and damaged channels.
+        // Failed breakthrough: lose only part of the stored Qi, then suffer backlash.
         long qiLoss = Math.max(1L, requiredQi * 30L / 100L);
         data.putLong(QI_KEY, Math.max(0L, data.getLong(QI_KEY) - qiLoss));
         damageCultivation(player, 10 + level);
