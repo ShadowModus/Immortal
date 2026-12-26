@@ -28,6 +28,8 @@ public final class ModCommands {
                                 .executes(context -> breakthrough(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("meridians")
                                 .executes(context -> showMeridians(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("cleanse")
+                                .executes(context -> cleanseMeridians(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("give")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("amount", LongArgumentType.longArg(1))
@@ -95,8 +97,28 @@ public final class ModCommands {
                 String segmentColor = segmentIntegrity >= 80 ? "§a" : segmentIntegrity >= 50 ? "§e" : "§c";
                 player.sendSystemMessage(Component.literal("  " + segmentColor + "• " + segment + "§r: "
                         + segmentIntegrity + "/" + MeridianData.MAX_INTEGRITY));
+                int blockage = MeridianData.getSegmentBlockage(player, channel, segment);
+                String blockageColor = blockage >= 60 ? "§c" : blockage >= 25 ? "§e" : "§a";
+                player.sendSystemMessage(Component.literal("    §7Закупорка: " + blockageColor + blockage + "%"));
             }
         }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int cleanseMeridians(ServerPlayer player) {
+        final long qiCost = 100L;
+        final int cleansingPower = 10;
+        if (MeridianData.getAverageBlockage(player) <= 0) {
+            player.sendSystemMessage(Component.literal("§aЗакупорок в меридианах не обнаружено."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (!PlayerCultivationData.spendQi(player, qiCost)) {
+            player.sendSystemMessage(Component.literal("§cДля очищения меридианов требуется 100 Ци."));
+            return 0;
+        }
+        MeridianData.cleanseAllBlockages(player, cleansingPower);
+        NetworkHandler.sync(player);
+        player.sendSystemMessage(Component.literal("§aВы направили Ци по каналам и очистили закупорки на 10 пунктов. Потрачено: 100 Ци."));
         return Command.SINGLE_SUCCESS;
     }
 
