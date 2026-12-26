@@ -21,14 +21,14 @@ public final class CultivationScreen extends Screen {
         int centerX = width / 2;
         meditationButton = addRenderableWidget(Button.builder(meditationLabel(), button ->
                         NetworkHandler.sendToServer(new ToggleMeditationPacket()))
-                .bounds(centerX - 100, height / 2 + 34, 200, 20)
+                .bounds(centerX - 100, height / 2 + 75, 200, 20)
                 .build());
         breakthroughButton = addRenderableWidget(Button.builder(breakthroughLabel(), button ->
                         NetworkHandler.sendToServer(new BreakthroughPacket()))
-                .bounds(centerX - 100, height / 2 + 60, 200, 20)
+                .bounds(centerX - 100, height / 2 + 101, 200, 20)
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
-                .bounds(centerX - 100, height / 2 + 86, 200, 20)
+                .bounds(centerX - 100, height / 2 + 127, 200, 20)
                 .build());
     }
 
@@ -49,10 +49,10 @@ public final class CultivationScreen extends Screen {
         renderBackground(graphics);
         int centerX = width / 2;
         int panelLeft = centerX - 125;
-        int panelTop = height / 2 - 112;
+        int panelTop = height / 2 - 140;
 
-        graphics.fill(panelLeft, panelTop, panelLeft + 250, panelTop + 260, 0xE8201B25);
-        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + 248, panelTop + 258, 0xE810111A);
+        graphics.fill(panelLeft, panelTop, panelLeft + 250, panelTop + 330, 0xE8201B25);
+        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + 248, panelTop + 328, 0xE810111A);
         graphics.drawCenteredString(font, title, centerX, panelTop + 12, 0xFFE6C77A);
         graphics.drawString(font, Component.translatable("screen.renegadeimmortal.stage",
                 ClientCultivationData.getStage()), panelLeft + 18, panelTop + 43, 0xFFFFFFFF);
@@ -77,6 +77,10 @@ public final class CultivationScreen extends Screen {
                 Component.translatable("screen.renegadeimmortal.breakthrough_hint",
                         ClientCultivationData.getMaxQi()),
                 centerX, panelTop + 138, 0xFFAAA5B0);
+        graphics.drawCenteredString(font,
+                Component.translatable("screen.renegadeimmortal.preparation",
+                        ClientCultivationData.getPreparation()),
+                centerX, panelTop + 158, 0xFFE6C77A);
 
         if (meditationButton != null) {
             meditationButton.setMessage(meditationLabel());
