@@ -33,6 +33,8 @@ public record BreakthroughPacket() {
                         "§eВы достигли 15-го уровня Сгущения Ци. Дальнейший путь будет открыт в следующем этапе развития мода."));
                 case INSUFFICIENT_QI -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "§cДля прорыва необходимо полностью накопить Ци."));
+                case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "§eОснова ещё не готова. Медитируйте при полном запасе Ци: требуется не менее 25% подготовки."));
             }
             NetworkHandler.sync(player);
         });
