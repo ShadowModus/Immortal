@@ -10,9 +10,17 @@ public final class PlayerCultivationData {
 
     private static final String ROOT_KEY = "RenegadeImmortal";
     private static final String QI_KEY = "Qi";
-    private static final String LEGACY_STAGE_KEY = "Stage";
     private static final String LEVEL_KEY = "CultivationLevel";
     private static final String MEDITATING_KEY = "Meditating";
+    private static final String CULTIVATION_INJURY_KEY = "CultivationInjury";
+    private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
+
+    public enum BreakthroughResult {
+        SUCCESS,
+        FAILURE,
+        INSUFFICIENT_QI,
+        CULTIVATION_LIMIT
+    }
 
     private PlayerCultivationData() {
     }
@@ -20,21 +28,14 @@ public final class PlayerCultivationData {
     private static CompoundTag getData(Player player) {
         CompoundTag persistentData = player.getPersistentData();
         if (!persistentData.contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
-            CompoundTag data = new CompoundTag();
-            data.putLong(QI_KEY, 0L);
-            data.putInt(LEVEL_KEY, 0);
-            data.putBoolean(MEDITATING_KEY, false);
-            persistentData.put(ROOT_KEY, data);
+            persistentData.put(ROOT_KEY, new CompoundTag());
         }
 
         CompoundTag data = persistentData.getCompound(ROOT_KEY);
-        // Migration for worlds created by the prototype, which stored only a stage name.
-        if (!data.contains(LEVEL_KEY, Tag.TAG_INT)) {
-            data.putInt(LEVEL_KEY, 0);
-        }
-        if (!data.contains(QI_KEY, Tag.TAG_LONG)) {
-            data.putLong(QI_KEY, 0L);
-        }
+        if (!data.contains(LEVEL_KEY, Tag.TAG_INT)) data.putInt(LEVEL_KEY, 0);
+        if (!data.contains(QI_KEY, Tag.TAG_LONG)) data.putLong(QI_KEY, 0L);
+        if (!data.contains(CULTIVATION_INJURY_KEY, Tag.TAG_INT)) data.putInt(CULTIVATION_INJURY_KEY, 0);
+        if (!data.contains(MEDITATION_TICKS_KEY, Tag.TAG_INT)) data.putInt(MEDITATION_TICKS_KEY, 0);
         return data;
     }
 
@@ -69,21 +70,77 @@ public final class PlayerCultivationData {
         CompoundTag data = getData(player);
         boolean next = !data.getBoolean(MEDITATING_KEY);
         data.putBoolean(MEDITATING_KEY, next);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
         return next;
     }
 
-    public static boolean canBreakthrough(Player player) {
-        return getCultivationLevel(player) < MAX_QI_CONDENSATION_LEVEL
-                && getQi(player) >= ModConfig.MAX_QI.get();
+    public static int getCultivationInjury(Player player) {
+        return Math.max(0, Math.min(100, getData(player).getInt(CULTIVATION_INJURY_KEY)));
     }
 
-    public static boolean performBreakthrough(Player player) {
-        if (!canBreakthrough(player)) return false;
+    public static void damageCultivation(Player player, int amount) {
+        if (amount <= 0) return;
+        CompoundTag data = getData(player);
+        data.putInt(CULTIVATION_INJURY_KEY,
+                Math.min(100, data.getInt(CULTIVATION_INJURY_KEY) + amount));
+    }
+
+    public static void healCultivation(Player player, int amount) {
+        if (amount <= 0) return;
+        CompoundTag data = getData(player);
+        data.putInt(CULTIVATION_INJURY_KEY,
+                Math.max(0, data.getInt(CULTIVATION_INJURY_KEY) - amount));
+    }
+
+    public static int getMeditationTicks(Player player) {
+        return getData(player).getInt(MEDITATION_TICKS_KEY);
+    }
+
+    public static void setMeditationTicks(Player player, int ticks) {
+        getData(player).putInt(MEDITATION_TICKS_KEY, Math.max(0, ticks));
+    }
+
+    public static BreakthroughResult attemptBreakthrough(Player player) {
+        if (getCultivationLevel(player) >= MAX_QI_CONDENSATION_LEVEL) {
+            return BreakthroughResult.CULTIVATION_LIMIT;
+        }
+
+        long requiredQi = ModConfig.MAX_QI.get();
+        if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
+
+        int level = getCultivationLevel(player);
+        int meridianHealth = MeridianData.getAverageIntegrity(player);
+        int injury = getCultivationInjury(player);
+
+        // Early breakthroughs are forgiving; later ones demand better preparation.
+        double successChance = 96.0D - level * 1.35D
+                + (meridianHealth - 70) * 0.18D
+                - injury * 0.30D;
+        successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
-        data.putLong(QI_KEY, data.getLong(QI_KEY) - ModConfig.MAX_QI.get());
-        data.putInt(LEVEL_KEY, getCultivationLevel(player) + 1);
+        data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
         data.putBoolean(MEDITATING_KEY, false);
-        return true;
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+
+        if (player.getRandom().nextDouble() < successChance / 100.0D) {
+            data.putInt(LEVEL_KEY, level + 1);
+            return BreakthroughResult.SUCCESS;
+        }
+
+        // Failed breakthrough: Qi backlash, internal injury and damaged channels.
+        long qiLoss = Math.max(1L, requiredQi * 30L / 100L);
+        data.putLong(QI_KEY, Math.max(0L, data.getLong(QI_KEY) - qiLoss));
+        damageCultivation(player, 10 + level);
+        MeridianData.damageAll(player, 7 + level / 3);
+        return BreakthroughResult.FAILURE;
+    }
+
+    public static long getMeditationQiGain(Player player, long baseGain) {
+        if (baseGain <= 0) return 0L;
+        int flow = MeridianData.getFlowEfficiencyPercent(player);
+        int injuryPenalty = getCultivationInjury(player);
+        long adjusted = baseGain * flow * (100 - injuryPenalty) / 10000L;
+        return Math.max(1L, adjusted);
     }
 }
