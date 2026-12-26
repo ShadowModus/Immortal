@@ -49,6 +49,7 @@ public final class ModCommands {
                 "§6Культивация§r | Стадия: §e" + PlayerCultivationData.getStage(player)
                         + "§r | Ци: §b" + PlayerCultivationData.getQi(player)
                         + " / " + com.renegadeimmortal.config.ModConfig.MAX_QI.get()
+                        + "§r | Подготовка основы: §6" + PlayerCultivationData.getBreakthroughPreparation(player) + "%"
         ));
         return Command.SINGLE_SUCCESS;
     }
@@ -73,6 +74,8 @@ public final class ModCommands {
                     "§eДостигнут предел: 15-й уровень Сгущения Ци."));
             case INSUFFICIENT_QI -> player.sendSystemMessage(Component.literal(
                     "§cДля прорыва необходимо накопить полный запас Ци."));
+            case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(Component.literal(
+                    "§eОснова ещё не готова. Медитируйте при полном запасе Ци: требуется не менее 25% подготовки."));
         }
         NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
