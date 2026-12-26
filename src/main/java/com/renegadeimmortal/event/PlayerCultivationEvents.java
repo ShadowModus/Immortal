@@ -39,6 +39,10 @@ public final class PlayerCultivationEvents {
         if (meditationTicks % 200 == 0) {
             MeridianData.restoreAll(player, 1);
         }
+        // Focused meditation slowly dissolves internal residue: one blockage point per section every 20 seconds.
+        if (meditationTicks % 400 == 0) {
+            MeridianData.cleanseAllBlockages(player, 1);
+        }
         // Cultivation injuries heal more slowly than ordinary meridian strain.
         if (meditationTicks % 600 == 0) {
             PlayerCultivationData.healCultivation(player, 1);
