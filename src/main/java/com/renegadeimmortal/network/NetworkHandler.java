@@ -1,0 +1,37 @@
+package com.renegadeimmortal.network;
+
+import com.renegadeimmortal.RenegadeImmortal;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.SimpleChannel;
+
+public final class NetworkHandler {
+    private static final String PROTOCOL_VERSION = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(RenegadeImmortal.MOD_ID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
+    private static int packetId;
+
+    private NetworkHandler() {
+    }
+
+    public static void register() {
+        CHANNEL.registerMessage(packetId++, SyncCultivationPacket.class,
+                SyncCultivationPacket::encode, SyncCultivationPacket::decode, SyncCultivationPacket::handle);
+        CHANNEL.registerMessage(packetId++, ToggleMeditationPacket.class,
+                ToggleMeditationPacket::encode, ToggleMeditationPacket::decode, ToggleMeditationPacket::handle);
+    }
+
+    public static void sync(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), SyncCultivationPacket.from(player));
+    }
+
+    public static void sendToServer(ToggleMeditationPacket packet) {
+        CHANNEL.sendToServer(packet);
+    }
+}
