@@ -80,8 +80,8 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawFlow(GuiGraphics g, int left, int top, int right, int flow) {
-        g.fill(left, top, right, top + 27, 0xFFB98D48);
-        g.fill(left + 2, top + 2, right - 2, top + 25, 0xFF17433D);
+        g.fill(left + 4, top + 3, right - 4, top + 24, 0x66071312);
+        g.fill(left + 12, top + 25, right - 12, top + 26, 0x66D2B477);
         g.drawString(font, readable("Циркуляция Ци"), left + 11, top + 9, 0xFFB7D9C6);
         g.drawString(font, readable(flow + "%"), right - 39, top + 9, inkGreen(flow));
         int barLeft = left + 112;
@@ -92,9 +92,7 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawIllustrationPage(GuiGraphics g, int x, int y, int w) {
-        g.fill(x, y, x + w, y + 225, 0xFFB98D48);
-        g.fill(x + 2, y + 2, x + w - 2, y + 223, 0xFF17433D);
-        g.fill(x + 6, y + 6, x + w - 6, y + 219, 0xFF20594E);
+        g.fill(x + 3, y + 3, x + w - 3, y + 222, 0x66071312);
         g.drawCenteredString(font, readable("КАРТА ДУХОВНОГО ТЕЛА"),
                 x + w / 2, y + 8, 0xFFFFD98A);
         g.fill(x + 10, y + 24, x + w - 10, y + 25, 0x6689C7A8);
@@ -113,11 +111,11 @@ public final class MeridianScreen extends Screen {
         for (int channel = 0; channel < 8; channel++) {
             int rowY = contentTop + 25 + channel * ROW_HEIGHT;
             boolean selected = channel == selectedChannel;
-            int rowPaper = selected ? 0xFF397E68 : ((channel & 1) == 0 ? 0x88245D50 : 0x55204D47);
-            g.fill(listLeft - 4, rowY - 2, listRight, rowY + 21, rowPaper);
             if (selected) {
-                g.fill(listLeft - 4, rowY - 2, listLeft - 1, rowY + 21, 0xFFFFD98A);
-                g.fill(listLeft, rowY - 2, listRight, rowY - 1, 0x6689C7A8);
+                g.fill(listLeft - 5, rowY - 1, listLeft - 2, rowY + 19, 0xFFFFD98A);
+                g.fill(listLeft, rowY + 19, listRight - 4, rowY + 20, 0x55D7BC83);
+            } else if ((channel & 1) == 0) {
+                g.fill(listLeft, rowY + 19, listRight - 4, rowY + 20, 0x332D7663);
             }
             g.drawString(font, readable((channel + 1) + ". " + channelName(channel)),
                     listLeft + 3, rowY + 5, 0xFFE7D8B8);
@@ -126,18 +124,17 @@ public final class MeridianScreen extends Screen {
                 int integrity = ClientMeridianData.getIntegrity(channel, segment);
                 int blockage = ClientMeridianData.getBlockage(channel, segment);
                 int effective = effectiveCondition(integrity, blockage);
-                g.fill(cellX - 1, rowY - 1, cellX + 44, rowY + 19, 0xFFB98D48);
-                g.fill(cellX + 1, rowY + 1, cellX + 42, rowY + 17, 0xFF17433D);
                 g.drawCenteredString(font, readable(effective + "%"), cellX + 21, rowY + 5,
                         inkGreen(effective));
+                g.fill(cellX + 8, rowY + 17, cellX + 36, rowY + 18, 0x553B8E72);
+                g.fill(cellX + 8, rowY + 17, cellX + 8 + 28 * effective / 100, rowY + 18, inkGreen(effective));
             }
         }
     }
 
     private void drawDetailPage(GuiGraphics g, int left, int right, int detailTop, int detailBottom, int panelW) {
-        g.fill(left + 19, detailTop, right - 19, detailBottom, 0xFFB98D48);
-        g.fill(left + 21, detailTop + 2, right - 21, detailBottom - 2, 0xFF17433D);
-        g.fill(left + 25, detailTop + 5, right - 25, detailTop + 6, 0x77946D42);
+        g.fill(left + 22, detailTop, right - 22, detailBottom, 0x66071312);
+        g.fill(left + 30, detailTop + 19, right - 30, detailTop + 20, 0x66D2B477);
         g.drawString(font, readable("ВЫБРАННЫЙ КАНАЛ  /  " + channelName(selectedChannel).toUpperCase()),
                 left + 30, detailTop + 8, 0xFFFFD98A);
 
@@ -148,8 +145,7 @@ public final class MeridianScreen extends Screen {
             int cardY = detailTop + 24;
             int integrity = ClientMeridianData.getIntegrity(selectedChannel, segment);
             int blockage = ClientMeridianData.getBlockage(selectedChannel, segment);
-            g.fill(cardX, cardY, cardX + cardWidth, detailBottom - 8, 0xFF20594E);
-            g.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFFFD98A);
+            g.fill(cardX + 2, cardY + 2, cardX + cardWidth - 2, detailBottom - 8, 0x55304F45);
             g.drawString(font, readable(segmentName(segment)), cardX + 8, cardY + 6, 0xFFFFD98A);
             g.drawString(font, readable("Целостность"), cardX + 8, cardY + 21, 0xFFB7D9C6);
             g.drawString(font, readable(integrity + "%"), cardX + cardWidth - 35, cardY + 21,
@@ -194,8 +190,7 @@ public final class MeridianScreen extends Screen {
 
     private void drawBackButton(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        g.fill(x, y, x + w, y + h, hovered ? 0xFF0A201F : 0xFFB98D48);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFF397E68 : 0xFF24584D);
+        if (hovered) g.fill(x + 4, y + 2, x + w - 4, y + h - 2, 0x887B633B);
         g.drawCenteredString(font, Component.translatable("gui.back"), x + w / 2, y + 6, 0xFFFFE6B0);
     }
 
