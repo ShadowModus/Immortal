@@ -17,7 +17,7 @@ public final class MeridianScreen extends Screen {
     }
 
     public MeridianScreen() {
-        super(Component.literal("Внутренние меридианы"));
+        super(readable("Внутренние меридианы"));
     }
 
     @Override
@@ -85,7 +85,7 @@ public final class MeridianScreen extends Screen {
 
     private void drawHeader(GuiGraphics g, int left, int top, int panelW) {
         g.drawCenteredString(font, title.copy().withStyle(s -> s.withFont(new ResourceLocation("minecraft", "uniform"))), left + panelW / 2, top + 15, 0xFF58351E);
-        g.drawCenteredString(font, Component.literal("ИЛЛЮСТРИРОВАННЫЙ ТРАКТАТ О ВНУТРЕННЕЙ ЦИ"),
+        g.drawCenteredString(font, readable("ИЛЛЮСТРИРОВАННЫЙ ТРАКТАТ О ВНУТРЕННЕЙ ЦИ"),
                 left + panelW / 2, top + 30, 0xFF87633C);
         int cx = left + panelW / 2;
         g.fill(cx - 46, top + 43, cx - 8, top + 44, 0xFFB18A52);
@@ -96,8 +96,8 @@ public final class MeridianScreen extends Screen {
     private void drawFlow(GuiGraphics g, int left, int top, int right, int flow) {
         g.fill(left, top, right, top + 27, 0xFFB9935D);
         g.fill(left + 2, top + 2, right - 2, top + 25, 0xFFE7D5B0);
-        g.drawString(font, Component.literal("Циркуляция Ци"), left + 11, top + 9, 0xFF65462A);
-        g.drawString(font, Component.literal(flow + "%"), right - 39, top + 9, inkGreen(flow));
+        g.drawString(font, readable("Циркуляция Ци"), left + 11, top + 9, 0xFF65462A);
+        g.drawString(font, readable(flow + "%"), right - 39, top + 9, inkGreen(flow));
         int barLeft = left + 112;
         int barRight = right - 54;
         g.fill(barLeft, top + 10, barRight, top + 17, 0xFF9A8059);
@@ -109,18 +109,18 @@ public final class MeridianScreen extends Screen {
         g.fill(x, y, x + w, y + 225, 0xFFB78D56);
         g.fill(x + 2, y + 2, x + w - 2, y + 223, 0xFFDCC69A);
         g.fill(x + 6, y + 6, x + w - 6, y + 219, 0xFFE9DAB9);
-        g.drawCenteredString(font, Component.literal("КАРТА ДУХОВНОГО ТЕЛА"),
+        g.drawCenteredString(font, readable("КАРТА ДУХОВНОГО ТЕЛА"),
                 x + w / 2, y + 8, 0xFF79532E);
         g.fill(x + 10, y + 24, x + w - 10, y + 25, 0x66966F43);
         g.fill(x + w / 2 - 1, y + 31, x + w / 2 + 1, y + 207, 0x338C7851);
     }
 
     private void drawChannelHeader(GuiGraphics g, int listLeft, int listRight, int contentTop) {
-        g.drawString(font, Component.literal("ЭНЕРГЕТИЧЕСКИЕ КАНАЛЫ"),
+        g.drawString(font, readable("ЭНЕРГЕТИЧЕСКИЕ КАНАЛЫ"),
                 listLeft, contentTop + 8, 0xFF79532E);
-        g.drawString(font, Component.literal("НАЧ."), listRight - 145, contentTop + 8, 0xFF79532E);
-        g.drawString(font, Component.literal("СРЕД."), listRight - 96, contentTop + 8, 0xFF79532E);
-        g.drawString(font, Component.literal("КОН."), listRight - 47, contentTop + 8, 0xFF79532E);
+        g.drawString(font, readable("НАЧ."), listRight - 145, contentTop + 8, 0xFF79532E);
+        g.drawString(font, readable("СРЕД."), listRight - 96, contentTop + 8, 0xFF79532E);
+        g.drawString(font, readable("КОН."), listRight - 47, contentTop + 8, 0xFF79532E);
     }
 
     private void drawChannelRows(GuiGraphics g, int listLeft, int listRight, int contentTop) {
@@ -133,7 +133,7 @@ public final class MeridianScreen extends Screen {
                 g.fill(listLeft - 4, rowY - 2, listLeft - 1, rowY + 21, 0xFF9A6B35);
                 g.fill(listLeft, rowY - 2, listRight, rowY - 1, 0x66966D3F);
             }
-            g.drawString(font, Component.literal((channel + 1) + ". " + channelName(channel)),
+            g.drawString(font, readable((channel + 1) + ". " + channelName(channel)),
                     listLeft + 3, rowY + 5, 0xFF49321F);
             for (int segment = 0; segment < 3; segment++) {
                 int cellX = listRight - 148 + segment * 49;
@@ -142,7 +142,7 @@ public final class MeridianScreen extends Screen {
                 int effective = effectiveCondition(integrity, blockage);
                 g.fill(cellX - 1, rowY - 1, cellX + 44, rowY + 19, 0xFF9D784A);
                 g.fill(cellX + 1, rowY + 1, cellX + 42, rowY + 17, 0xFFEDE0C2);
-                g.drawCenteredString(font, Component.literal(effective + "%"), cellX + 21, rowY + 5,
+                g.drawCenteredString(font, readable(effective + "%"), cellX + 21, rowY + 5,
                         inkGreen(effective));
             }
         }
@@ -152,7 +152,7 @@ public final class MeridianScreen extends Screen {
         g.fill(left + 19, detailTop, right - 19, detailBottom, 0xFFB78D56);
         g.fill(left + 21, detailTop + 2, right - 21, detailBottom - 2, 0xFFE7D5B0);
         g.fill(left + 25, detailTop + 5, right - 25, detailTop + 6, 0x77946D42);
-        g.drawString(font, Component.literal("ВЫБРАННЫЙ КАНАЛ  /  " + channelName(selectedChannel).toUpperCase()),
+        g.drawString(font, readable("ВЫБРАННЫЙ КАНАЛ  /  " + channelName(selectedChannel).toUpperCase()),
                 left + 30, detailTop + 8, 0xFF79532E);
 
         int cardGap = 9;
@@ -164,13 +164,13 @@ public final class MeridianScreen extends Screen {
             int blockage = ClientMeridianData.getBlockage(selectedChannel, segment);
             g.fill(cardX, cardY, cardX + cardWidth, detailBottom - 8, 0xFFCEB88A);
             g.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFF9B7040);
-            g.drawString(font, Component.literal(segmentName(segment)), cardX + 8, cardY + 6, 0xFF68472A);
-            g.drawString(font, Component.literal("Целостность"), cardX + 8, cardY + 21, 0xFF654C34);
-            g.drawString(font, Component.literal(integrity + "%"), cardX + cardWidth - 35, cardY + 21,
+            g.drawString(font, readable(segmentName(segment)), cardX + 8, cardY + 6, 0xFF68472A);
+            g.drawString(font, readable("Целостность"), cardX + 8, cardY + 21, 0xFF654C34);
+            g.drawString(font, readable(integrity + "%"), cardX + cardWidth - 35, cardY + 21,
                     inkGreen(integrity));
             drawInkBar(g, cardX + 8, cardY + 33, cardWidth - 16, integrity, 0xFF718C50);
-            g.drawString(font, Component.literal("Закупорка"), cardX + 8, cardY + 44, 0xFF654C34);
-            g.drawString(font, Component.literal(blockage + "%"), cardX + cardWidth - 35, cardY + 44,
+            g.drawString(font, readable("Закупорка"), cardX + 8, cardY + 44, 0xFF654C34);
+            g.drawString(font, readable(blockage + "%"), cardX + cardWidth - 35, cardY + 44,
                     blockageInk(blockage));
             drawInkBar(g, cardX + 8, cardY + 56, cardWidth - 16, blockage,
                     blockage >= 60 ? 0xFFA44F3F : blockage >= 25 ? 0xFFB18443 : 0xFF78916A);
@@ -209,7 +209,7 @@ public final class MeridianScreen extends Screen {
         route(g, x + 90, y + 159, x + 142, y + 164, routeColor(5), 2);
         g.fill(x + 82, y + 135, x + 98, y + 151, 0xFF9D7441);
         g.fill(x + 86, y + 139, x + 94, y + 147, 0xFFE8D6A9);
-        g.drawCenteredString(font, Component.literal("ДАНЬТЯНЬ"), x + 90, y + 224, 0xFF79532E);
+        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 90, y + 224, 0xFF79532E);
     }
 
     private void route(GuiGraphics g, int x1, int y1, int x2, int y2, int color, int thickness) {
