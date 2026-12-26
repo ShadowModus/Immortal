@@ -2,6 +2,7 @@ package com.renegadeimmortal.command;
 
 import com.mojang.brigadier.Command;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
+import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +31,7 @@ public final class ModCommands {
 
     private static int toggleMeditation(ServerPlayer player) {
         boolean meditating = PlayerCultivationData.toggleMeditation(player);
+        NetworkHandler.sync(player);
         player.sendSystemMessage(Component.literal(meditating
                 ? "§aВы погружаетесь в медитацию. Ци постепенно накапливается."
                 : "§eВы завершили медитацию."));
