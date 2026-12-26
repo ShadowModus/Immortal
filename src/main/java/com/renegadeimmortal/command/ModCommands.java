@@ -3,6 +3,7 @@ package com.renegadeimmortal.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
+import com.renegadeimmortal.cultivation.MeridianData;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -24,6 +25,8 @@ public final class ModCommands {
                                 .executes(context -> toggleMeditation(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("breakthrough")
                                 .executes(context -> breakthrough(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("meridians")
+                                .executes(context -> showMeridians(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("give")
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.argument("amount", LongArgumentType.longArg(1))
@@ -69,6 +72,19 @@ public final class ModCommands {
             player.sendSystemMessage(Component.literal("§cДля прорыва необходимо накопить полный запас Ци."));
         }
         NetworkHandler.sync(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+
+    private static int showMeridians(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal("§6Состояние меридианов§r | Эффективность циркуляции Ци: §b"
+                + MeridianData.getFlowEfficiencyPercent(player) + "%"));
+        for (String channel : MeridianData.CHANNELS) {
+            int integrity = MeridianData.getIntegrity(player, channel);
+            String color = integrity >= 80 ? "§a" : integrity >= 50 ? "§e" : "§c";
+            player.sendSystemMessage(Component.literal(color + channel + "§r: " + integrity
+                    + "/" + MeridianData.MAX_INTEGRITY));
+        }
         return Command.SINGLE_SUCCESS;
     }
 
