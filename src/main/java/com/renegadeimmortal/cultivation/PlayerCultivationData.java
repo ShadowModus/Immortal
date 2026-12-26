@@ -15,6 +15,7 @@ public final class PlayerCultivationData {
     private static final String CULTIVATION_INJURY_KEY = "CultivationInjury";
     private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
     private static final String BREAKTHROUGH_PREPARATION_KEY = "BreakthroughPreparation";
+    private static final String PREPARATION_MEDITATION_TICKS_KEY = "PreparationMeditationTicks";
     public static final int MAX_BREAKTHROUGH_PREPARATION = 100;
     public static final int MIN_BREAKTHROUGH_PREPARATION = 25;
 
@@ -41,6 +42,7 @@ public final class PlayerCultivationData {
         if (!data.contains(CULTIVATION_INJURY_KEY, Tag.TAG_INT)) data.putInt(CULTIVATION_INJURY_KEY, 0);
         if (!data.contains(MEDITATION_TICKS_KEY, Tag.TAG_INT)) data.putInt(MEDITATION_TICKS_KEY, 0);
         if (!data.contains(BREAKTHROUGH_PREPARATION_KEY, Tag.TAG_INT)) data.putInt(BREAKTHROUGH_PREPARATION_KEY, 0);
+        if (!data.contains(PREPARATION_MEDITATION_TICKS_KEY, Tag.TAG_INT)) data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
         return data;
     }
 
@@ -110,6 +112,21 @@ public final class PlayerCultivationData {
                 getData(player).getInt(BREAKTHROUGH_PREPARATION_KEY)));
     }
 
+    public static boolean tickBreakthroughPreparation(Player player) {
+        CompoundTag data = getData(player);
+        if (getQi(player) < ModConfig.MAX_QI.get()) {
+            data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
+            return false;
+        }
+        int ticks = data.getInt(PREPARATION_MEDITATION_TICKS_KEY) + 20;
+        if (ticks >= 600) {
+            data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
+            return true;
+        }
+        data.putInt(PREPARATION_MEDITATION_TICKS_KEY, ticks);
+        return false;
+    }
+
     public static void addBreakthroughPreparation(Player player, int amount) {
         if (amount <= 0) return;
         CompoundTag data = getData(player);
@@ -118,7 +135,9 @@ public final class PlayerCultivationData {
     }
 
     private static void resetBreakthroughPreparation(Player player) {
-        getData(player).putInt(BREAKTHROUGH_PREPARATION_KEY, 0);
+        CompoundTag data = getData(player);
+        data.putInt(BREAKTHROUGH_PREPARATION_KEY, 0);
+        data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
     }
 
     public static BreakthroughResult attemptBreakthrough(Player player) {
