@@ -3,7 +3,6 @@ package com.renegadeimmortal.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 /** Meridian inspection presented as an illustrated page from an ancient bamboo-bound manual. */
 public final class MeridianScreen extends Screen {
@@ -13,7 +12,7 @@ public final class MeridianScreen extends Screen {
     private int selectedChannel;
 
     private static Component readable(String value) {
-        return Component.literal(value).withStyle(style -> style.withFont(new ResourceLocation("minecraft", "uniform")));
+        return Component.literal(value);
     }
 
     public MeridianScreen() {
@@ -56,92 +55,92 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawBambooBook(GuiGraphics g, int left, int top, int right, int bottom) {
-        // Outer wooden cover, bamboo slats, binding cords and warm handmade paper.
-        g.fill(left, top + 4, right, bottom, 0xFF21150D);
-        g.fill(left + 3, top + 1, right - 3, bottom - 2, 0xFF79512D);
-        g.fill(left + 7, top + 5, right - 7, bottom - 6, 0xFF3B2517);
-        g.fill(left + 11, top + 9, right - 11, bottom - 10, 0xFFC19A61);
-        g.fill(left + 15, top + 13, right - 15, bottom - 14, 0xFFE5D2A9);
-        g.fill(left + 15, top + 13, right - 15, top + 16, 0xFFB88A50);
-        g.fill(left + 15, bottom - 17, right - 15, bottom - 14, 0xFFB88A50);
+        // Carved jade inheritance tablet with gold inlay and subtle spiritual veins.
+        g.fill(left, top + 4, right, bottom, 0xFF061312);
+        g.fill(left + 3, top + 1, right - 3, bottom - 2, 0xFFB98D48);
+        g.fill(left + 7, top + 5, right - 7, bottom - 6, 0xFF0A211F);
+        g.fill(left + 11, top + 9, right - 11, bottom - 10, 0xFF17433D);
+        g.fill(left + 15, top + 13, right - 15, bottom - 14, 0xFF20594E);
+        g.fill(left + 15, top + 13, right - 15, top + 16, 0xFFD8B36B);
+        g.fill(left + 15, bottom - 17, right - 15, bottom - 14, 0xFFD8B36B);
 
-        // Bamboo joints along the outer edges.
+        // Gold seal marks along the artifact edges.
         for (int i = 0; i < 9; i++) {
             int yy = top + 20 + i * Math.max(1, (bottom - top - 48) / 9);
-            g.fill(left + 2, yy, left + 10, yy + 3, 0xFFD0A66A);
-            g.fill(right - 10, yy, right - 2, yy + 3, 0xFFD0A66A);
+            g.fill(left + 2, yy, left + 10, yy + 3, 0xFFFFD98A);
+            g.fill(right - 10, yy, right - 2, yy + 3, 0xFFFFD98A);
         }
-        // Paper grain and faint ruled lines, deliberately low contrast.
+        // Faint jade veins, deliberately low contrast.
         for (int i = 0; i < 11; i++) {
             int yy = top + 56 + i * 31;
             if (yy < bottom - 18) {
-                g.fill(left + 20, yy, right - 20, yy + 1, 0x228A6840);
+                g.fill(left + 20, yy, right - 20, yy + 1, 0x224EC5A0);
             }
         }
-        // Binding seam and fine ink border.
-        g.fill(left + 15, top + 42, right - 15, top + 43, 0xFF9D7446);
-        g.fill(left + 16, top + 44, right - 16, top + 45, 0x66FFF1D1);
+        // Inner gold inlay.
+        g.fill(left + 15, top + 42, right - 15, top + 43, 0xFFB98D48);
+        g.fill(left + 16, top + 44, right - 16, top + 45, 0x6689C7A8);
     }
 
     private void drawHeader(GuiGraphics g, int left, int top, int panelW) {
-        g.drawCenteredString(font, title.copy().withStyle(s -> s.withFont(new ResourceLocation("minecraft", "uniform"))), left + panelW / 2, top + 15, 0xFF58351E);
+        g.drawCenteredString(font, title, left + panelW / 2, top + 15, 0xFFFFD98A);
         g.drawCenteredString(font, readable("ИЛЛЮСТРИРОВАННЫЙ ТРАКТАТ О ВНУТРЕННЕЙ ЦИ"),
-                left + panelW / 2, top + 30, 0xFF87633C);
+                left + panelW / 2, top + 30, 0xFFB7D9C6);
         int cx = left + panelW / 2;
-        g.fill(cx - 46, top + 43, cx - 8, top + 44, 0xFFB18A52);
-        g.fill(cx + 8, top + 43, cx + 46, top + 44, 0xFFB18A52);
-        g.fill(cx - 3, top + 40, cx + 3, top + 47, 0xFF8A6238);
+        g.fill(cx - 46, top + 43, cx - 8, top + 44, 0xFFD8B36B);
+        g.fill(cx + 8, top + 43, cx + 46, top + 44, 0xFFD8B36B);
+        g.fill(cx - 3, top + 40, cx + 3, top + 47, 0xFF9BE5B8);
     }
 
     private void drawFlow(GuiGraphics g, int left, int top, int right, int flow) {
-        g.fill(left, top, right, top + 27, 0xFFB9935D);
-        g.fill(left + 2, top + 2, right - 2, top + 25, 0xFFE7D5B0);
-        g.drawString(font, readable("Циркуляция Ци"), left + 11, top + 9, 0xFF65462A);
+        g.fill(left, top, right, top + 27, 0xFFB98D48);
+        g.fill(left + 2, top + 2, right - 2, top + 25, 0xFF17433D);
+        g.drawString(font, readable("Циркуляция Ци"), left + 11, top + 9, 0xFFB7D9C6);
         g.drawString(font, readable(flow + "%"), right - 39, top + 9, inkGreen(flow));
         int barLeft = left + 112;
         int barRight = right - 54;
-        g.fill(barLeft, top + 10, barRight, top + 17, 0xFF9A8059);
+        g.fill(barLeft, top + 10, barRight, top + 17, 0xFF06191B);
         g.fill(barLeft + 1, top + 11, barLeft + 1 + (barRight - barLeft - 2) * flow / 100,
-                top + 16, flow >= 45 ? 0xFF6D8B54 : 0xFFA45A43);
+                top + 16, flow >= 45 ? 0xFF3F9B78 : 0xFFA44F3F);
     }
 
     private void drawIllustrationPage(GuiGraphics g, int x, int y, int w) {
-        g.fill(x, y, x + w, y + 225, 0xFFB78D56);
-        g.fill(x + 2, y + 2, x + w - 2, y + 223, 0xFFDCC69A);
-        g.fill(x + 6, y + 6, x + w - 6, y + 219, 0xFFE9DAB9);
+        g.fill(x, y, x + w, y + 225, 0xFFB98D48);
+        g.fill(x + 2, y + 2, x + w - 2, y + 223, 0xFF17433D);
+        g.fill(x + 6, y + 6, x + w - 6, y + 219, 0xFF20594E);
         g.drawCenteredString(font, readable("КАРТА ДУХОВНОГО ТЕЛА"),
-                x + w / 2, y + 8, 0xFF79532E);
-        g.fill(x + 10, y + 24, x + w - 10, y + 25, 0x66966F43);
-        g.fill(x + w / 2 - 1, y + 31, x + w / 2 + 1, y + 207, 0x338C7851);
+                x + w / 2, y + 8, 0xFFFFD98A);
+        g.fill(x + 10, y + 24, x + w - 10, y + 25, 0x6689C7A8);
+        g.fill(x + w / 2 - 1, y + 31, x + w / 2 + 1, y + 207, 0x3389E0B8);
     }
 
     private void drawChannelHeader(GuiGraphics g, int listLeft, int listRight, int contentTop) {
         g.drawString(font, readable("ЭНЕРГЕТИЧЕСКИЕ КАНАЛЫ"),
-                listLeft, contentTop + 8, 0xFF79532E);
-        g.drawString(font, readable("НАЧ."), listRight - 145, contentTop + 8, 0xFF79532E);
-        g.drawString(font, readable("СРЕД."), listRight - 96, contentTop + 8, 0xFF79532E);
-        g.drawString(font, readable("КОН."), listRight - 47, contentTop + 8, 0xFF79532E);
+                listLeft, contentTop + 8, 0xFFFFD98A);
+        g.drawString(font, readable("НАЧ."), listRight - 145, contentTop + 8, 0xFFFFD98A);
+        g.drawString(font, readable("СРЕД."), listRight - 96, contentTop + 8, 0xFFFFD98A);
+        g.drawString(font, readable("КОН."), listRight - 47, contentTop + 8, 0xFFFFD98A);
     }
 
     private void drawChannelRows(GuiGraphics g, int listLeft, int listRight, int contentTop) {
         for (int channel = 0; channel < 8; channel++) {
             int rowY = contentTop + 25 + channel * ROW_HEIGHT;
             boolean selected = channel == selectedChannel;
-            int rowPaper = selected ? 0xFFE2C995 : ((channel & 1) == 0 ? 0x88C9AD79 : 0x55B99561);
+            int rowPaper = selected ? 0xFF397E68 : ((channel & 1) == 0 ? 0x88245D50 : 0x55204D47);
             g.fill(listLeft - 4, rowY - 2, listRight, rowY + 21, rowPaper);
             if (selected) {
-                g.fill(listLeft - 4, rowY - 2, listLeft - 1, rowY + 21, 0xFF9A6B35);
-                g.fill(listLeft, rowY - 2, listRight, rowY - 1, 0x66966D3F);
+                g.fill(listLeft - 4, rowY - 2, listLeft - 1, rowY + 21, 0xFFFFD98A);
+                g.fill(listLeft, rowY - 2, listRight, rowY - 1, 0x6689C7A8);
             }
             g.drawString(font, readable((channel + 1) + ". " + channelName(channel)),
-                    listLeft + 3, rowY + 5, 0xFF49321F);
+                    listLeft + 3, rowY + 5, 0xFFE7D8B8);
             for (int segment = 0; segment < 3; segment++) {
                 int cellX = listRight - 148 + segment * 49;
                 int integrity = ClientMeridianData.getIntegrity(channel, segment);
                 int blockage = ClientMeridianData.getBlockage(channel, segment);
                 int effective = effectiveCondition(integrity, blockage);
-                g.fill(cellX - 1, rowY - 1, cellX + 44, rowY + 19, 0xFF9D784A);
-                g.fill(cellX + 1, rowY + 1, cellX + 42, rowY + 17, 0xFFEDE0C2);
+                g.fill(cellX - 1, rowY - 1, cellX + 44, rowY + 19, 0xFFB98D48);
+                g.fill(cellX + 1, rowY + 1, cellX + 42, rowY + 17, 0xFF17433D);
                 g.drawCenteredString(font, readable(effective + "%"), cellX + 21, rowY + 5,
                         inkGreen(effective));
             }
@@ -149,11 +148,11 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawDetailPage(GuiGraphics g, int left, int right, int detailTop, int detailBottom, int panelW) {
-        g.fill(left + 19, detailTop, right - 19, detailBottom, 0xFFB78D56);
-        g.fill(left + 21, detailTop + 2, right - 21, detailBottom - 2, 0xFFE7D5B0);
+        g.fill(left + 19, detailTop, right - 19, detailBottom, 0xFFB98D48);
+        g.fill(left + 21, detailTop + 2, right - 21, detailBottom - 2, 0xFF17433D);
         g.fill(left + 25, detailTop + 5, right - 25, detailTop + 6, 0x77946D42);
         g.drawString(font, readable("ВЫБРАННЫЙ КАНАЛ  /  " + channelName(selectedChannel).toUpperCase()),
-                left + 30, detailTop + 8, 0xFF79532E);
+                left + 30, detailTop + 8, 0xFFFFD98A);
 
         int cardGap = 9;
         int cardWidth = (panelW - 66 - cardGap * 2) / 3;
@@ -162,18 +161,18 @@ public final class MeridianScreen extends Screen {
             int cardY = detailTop + 24;
             int integrity = ClientMeridianData.getIntegrity(selectedChannel, segment);
             int blockage = ClientMeridianData.getBlockage(selectedChannel, segment);
-            g.fill(cardX, cardY, cardX + cardWidth, detailBottom - 8, 0xFFCEB88A);
-            g.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFF9B7040);
-            g.drawString(font, readable(segmentName(segment)), cardX + 8, cardY + 6, 0xFF68472A);
-            g.drawString(font, readable("Целостность"), cardX + 8, cardY + 21, 0xFF654C34);
+            g.fill(cardX, cardY, cardX + cardWidth, detailBottom - 8, 0xFF20594E);
+            g.fill(cardX, cardY, cardX + cardWidth, cardY + 1, 0xFFFFD98A);
+            g.drawString(font, readable(segmentName(segment)), cardX + 8, cardY + 6, 0xFFFFD98A);
+            g.drawString(font, readable("Целостность"), cardX + 8, cardY + 21, 0xFFB7D9C6);
             g.drawString(font, readable(integrity + "%"), cardX + cardWidth - 35, cardY + 21,
                     inkGreen(integrity));
-            drawInkBar(g, cardX + 8, cardY + 33, cardWidth - 16, integrity, 0xFF718C50);
-            g.drawString(font, readable("Закупорка"), cardX + 8, cardY + 44, 0xFF654C34);
+            drawInkBar(g, cardX + 8, cardY + 33, cardWidth - 16, integrity, 0xFF3F9B78);
+            g.drawString(font, readable("Закупорка"), cardX + 8, cardY + 44, 0xFFB7D9C6);
             g.drawString(font, readable(blockage + "%"), cardX + cardWidth - 35, cardY + 44,
                     blockageInk(blockage));
             drawInkBar(g, cardX + 8, cardY + 56, cardWidth - 16, blockage,
-                    blockage >= 60 ? 0xFFA44F3F : blockage >= 25 ? 0xFFB18443 : 0xFF78916A);
+                    blockage >= 60 ? 0xFFA44F3F : blockage >= 25 ? 0xFFD1A85F : 0xFF78916A);
         }
     }
 
@@ -209,7 +208,7 @@ public final class MeridianScreen extends Screen {
         route(g, x + 90, y + 159, x + 142, y + 164, routeColor(5), 2);
         g.fill(x + 82, y + 135, x + 98, y + 151, 0xFF9D7441);
         g.fill(x + 86, y + 139, x + 94, y + 147, 0xFFE8D6A9);
-        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 90, y + 224, 0xFF79532E);
+        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 90, y + 224, 0xFFFFD98A);
     }
 
     private void route(GuiGraphics g, int x1, int y1, int x2, int y2, int color, int thickness) {
@@ -228,17 +227,17 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawInkBar(GuiGraphics g, int x, int y, int w, int value, int color) {
-        g.fill(x, y, x + w, y + 4, 0xFF9D8763);
+        g.fill(x, y, x + w, y + 4, 0xFF06191B);
         int filled = w * Math.max(0, Math.min(100, value)) / 100;
         g.fill(x, y, x + filled, y + 4, color);
-        if (filled > 0) g.fill(x, y, x + filled, y + 1, 0x88F7EAC8);
+        if (filled > 0) g.fill(x, y, x + filled, y + 1, 0x88B0F0C5);
     }
 
     private void drawBackButton(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        g.fill(x, y, x + w, y + h, hovered ? 0xFF77512E : 0xFF9A7546);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFFE0C28D : 0xFFE9D9B7);
-        g.drawCenteredString(font, Component.translatable("gui.back").withStyle(s -> s.withFont(new ResourceLocation("minecraft", "uniform"))), x + w / 2, y + 6, 0xFF49311F);
+        g.fill(x, y, x + w, y + h, hovered ? 0xFF0A201F : 0xFFB98D48);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFF397E68 : 0xFF24584D);
+        g.drawCenteredString(font, Component.translatable("gui.back"), x + w / 2, y + 6, 0xFFFFE6B0);
     }
 
     private int routeColor(int channel) {
@@ -255,11 +254,11 @@ public final class MeridianScreen extends Screen {
     }
 
     private static int inkGreen(int value) {
-        return value >= 75 ? 0xFF55764A : value >= 45 ? 0xFF98703A : 0xFF9A493B;
+        return value >= 75 ? 0xFF8FE0B2 : value >= 45 ? 0xFFD1A85F : 0xFFA44F3F;
     }
 
     private static int blockageInk(int value) {
-        return value >= 60 ? 0xFF9A493B : value >= 25 ? 0xFF98703A : 0xFF55764A;
+        return value >= 60 ? 0xFFA44F3F : value >= 25 ? 0xFFD1A85F : 0xFF8FE0B2;
     }
 
     private static String channelName(int index) {
