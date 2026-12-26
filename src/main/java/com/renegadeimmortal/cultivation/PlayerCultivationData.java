@@ -186,11 +186,14 @@ public final class PlayerCultivationData {
         long qiLoss = Math.max(1L, requiredQi * 30L / 100L);
         data.putLong(QI_KEY, Math.max(0L, data.getLong(QI_KEY) - qiLoss));
         damageCultivation(player, 10 + level);
-        MeridianData.damageAll(player, 7 + level / 3);
-        // Backlash leaves residue in the channels, creating blockages that must be cleared.
+        // Backlash is distributed independently: every section can suffer a different result.
+        // Some sections may escape with minor strain while others receive severe damage or blockage.
         for (String channel : MeridianData.CHANNELS) {
             for (String segment : MeridianData.SEGMENTS) {
-                MeridianData.addBlockage(player, channel, segment, 3 + level / 2);
+                int damage = 3 + player.getRandom().nextInt(8 + level / 2);
+                int blockage = 1 + player.getRandom().nextInt(5 + level / 2);
+                MeridianData.damageSegment(player, channel, segment, damage);
+                MeridianData.addBlockage(player, channel, segment, blockage);
             }
         }
         resetBreakthroughPreparation(player);
