@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.cultivation.MeridianData;
+import com.renegadeimmortal.cultivation.PlayerCultivationData.BreakthroughResult;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -62,14 +63,16 @@ public final class ModCommands {
     }
 
     private static int breakthrough(ServerPlayer player) {
-        if (PlayerCultivationData.performBreakthrough(player)) {
-            player.sendSystemMessage(Component.literal(
+        BreakthroughResult result = PlayerCultivationData.attemptBreakthrough(player);
+        switch (result) {
+            case SUCCESS -> player.sendSystemMessage(Component.literal(
                     "§6Прорыв свершился! Новая ступень: §e" + PlayerCultivationData.getStage(player)));
-        } else if (PlayerCultivationData.getCultivationLevel(player)
-                >= PlayerCultivationData.MAX_QI_CONDENSATION_LEVEL) {
-            player.sendSystemMessage(Component.literal("§eДостигнут предел: 15-й уровень Сгущения Ци."));
-        } else {
-            player.sendSystemMessage(Component.literal("§cДля прорыва необходимо накопить полный запас Ци."));
+            case FAILURE -> player.sendSystemMessage(Component.literal(
+                    "§cПрорыв не удался! Вы потеряли часть Ци, получили повреждение культивации и травмы меридианов."));
+            case CULTIVATION_LIMIT -> player.sendSystemMessage(Component.literal(
+                    "§eДостигнут предел: 15-й уровень Сгущения Ци."));
+            case INSUFFICIENT_QI -> player.sendSystemMessage(Component.literal(
+                    "§cДля прорыва необходимо накопить полный запас Ци."));
         }
         NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
