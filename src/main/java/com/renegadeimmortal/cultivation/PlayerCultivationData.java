@@ -16,6 +16,7 @@ public final class PlayerCultivationData {
     private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
     private static final String BREAKTHROUGH_PREPARATION_KEY = "BreakthroughPreparation";
     public static final int MAX_BREAKTHROUGH_PREPARATION = 100;
+    public static final int MIN_BREAKTHROUGH_PREPARATION = 25;
 
     public enum BreakthroughResult {
         SUCCESS,
