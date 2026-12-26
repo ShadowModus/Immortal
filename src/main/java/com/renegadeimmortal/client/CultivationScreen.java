@@ -63,7 +63,7 @@ public final class CultivationScreen extends Screen {
                 panelLeft + 18, panelTop + 113, 0xFFDDDDDD);
         graphics.drawCenteredString(font,
                 Component.translatable("screen.renegadeimmortal.hint"),
-                centerX, panelTop + 151, 0xFFAAA5B0);
+                centerX, panelTop + 138, 0xFFAAA5B0);
 
         if (meditationButton != null) {
             meditationButton.setMessage(meditationLabel());
