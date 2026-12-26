@@ -27,8 +27,12 @@ public final class CultivationScreen extends Screen {
                         NetworkHandler.sendToServer(new BreakthroughPacket()))
                 .bounds(centerX - 100, height / 2 + 101, 200, 20)
                 .build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
+        addRenderableWidget(Button.builder(Component.literal("Состояние меридианов"), button ->
+                        minecraft.setScreen(new MeridianScreen()))
                 .bounds(centerX - 100, height / 2 + 127, 200, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
+                .bounds(centerX - 100, height / 2 + 153, 200, 20)
                 .build());
     }
 
@@ -51,8 +55,8 @@ public final class CultivationScreen extends Screen {
         int panelLeft = centerX - 125;
         int panelTop = height / 2 - 140;
 
-        graphics.fill(panelLeft, panelTop, panelLeft + 250, panelTop + 330, 0xE8201B25);
-        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + 248, panelTop + 328, 0xE810111A);
+        graphics.fill(panelLeft, panelTop, panelLeft + 250, panelTop + 356, 0xE8201B25);
+        graphics.fill(panelLeft + 2, panelTop + 2, panelLeft + 248, panelTop + 354, 0xE810111A);
         graphics.drawCenteredString(font, title, centerX, panelTop + 12, 0xFFE6C77A);
         graphics.drawString(font, Component.translatable("screen.renegadeimmortal.stage",
                 ClientCultivationData.getStage()), panelLeft + 18, panelTop + 43, 0xFFFFFFFF);
