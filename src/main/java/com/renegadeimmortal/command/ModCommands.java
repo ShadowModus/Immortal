@@ -1,12 +1,16 @@
 package com.renegadeimmortal.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
+
+import java.util.Collection;
 
 public final class ModCommands {
     private ModCommands() {
@@ -20,6 +24,19 @@ public final class ModCommands {
                                 .executes(context -> toggleMeditation(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("breakthrough")
                                 .executes(context -> breakthrough(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("give")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                        .executes(context -> giveQi(
+                                                context.getSource().getPlayerOrException(),
+                                                context.getSource().getPlayerOrException(),
+                                                LongArgumentType.getLong(context, "amount"))))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                                .executes(context -> giveQi(
+                                                        context.getSource().getPlayerOrException(),
+                                                        EntityArgument.getPlayers(context, "targets"),
+                                                        LongArgumentType.getLong(context, "amount"))))))
         );
     }
 
@@ -53,5 +70,35 @@ public final class ModCommands {
         }
         NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int giveQi(ServerPlayer source, ServerPlayer target, long amount) {
+        long before = PlayerCultivationData.getQi(target);
+        PlayerCultivationData.addQi(target, amount);
+        long given = PlayerCultivationData.getQi(target) - before;
+        NetworkHandler.sync(target);
+
+        if (given <= 0L) {
+            source.sendSystemMessage(Component.literal("§eУ игрока " + target.getGameProfile().getName()
+                    + " уже максимальный запас Ци."));
+            return 0;
+        }
+
+        source.sendSystemMessage(Component.literal("§aВы выдали " + target.getGameProfile().getName()
+                + " §b" + given + " Ци§a."));
+        if (source != target) {
+            target.sendSystemMessage(Component.literal("§aВы получили §b" + given + " Ци§a."));
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int giveQi(ServerPlayer source, Collection<ServerPlayer> targets, long amount) {
+        int successes = 0;
+        for (ServerPlayer target : targets) {
+            if (giveQi(source, target, amount) == Command.SINGLE_SUCCESS) {
+                successes++;
+            }
+        }
+        return successes;
     }
 }
