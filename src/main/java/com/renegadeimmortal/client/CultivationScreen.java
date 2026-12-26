@@ -97,13 +97,15 @@ public final class CultivationScreen extends Screen {
                 rx, ry + 126, pageWidth - 36, 12, 0xFF80603B);
 
         int buttonY = y + h - 44;
-        int buttonGap = 12;
-        int buttonW = (w - 48 - buttonGap) / 2;
+        int buttonGap = 8;
+        int buttonW = (w - 48 - buttonGap * 2) / 3;
         drawManualButton(g, x + 24, buttonY, buttonW, 28,
                 meditating ? "Завершить медитацию" : "Начать медитацию",
                 mouseX, mouseY, true);
         drawManualButton(g, x + 24 + buttonW + buttonGap, buttonY, buttonW, 28,
                 "Совершить прорыв", mouseX, mouseY, ClientCultivationData.canBreakthrough());
+        drawManualButton(g, x + 24 + (buttonW + buttonGap) * 2, buttonY, buttonW, 28,
+                "Меридианы", mouseX, mouseY, true);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -161,8 +163,8 @@ public final class CultivationScreen extends Screen {
         int x = (width - w) / 2;
         int y = (height - h) / 2;
         int buttonY = y + h - 44;
-        int buttonGap = 12;
-        int buttonW = (w - 48 - buttonGap) / 2;
+        int buttonGap = 8;
+        int buttonW = (w - 48 - buttonGap * 2) / 3;
         if (inside(mouseX, mouseY, x + 24, buttonY, buttonW, 28)) {
             NetworkHandler.sendToServer(new ToggleMeditationPacket());
             return true;
@@ -171,6 +173,10 @@ public final class CultivationScreen extends Screen {
             if (ClientCultivationData.canBreakthrough()) {
                 NetworkHandler.sendToServer(new BreakthroughPacket());
             }
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + 24 + (buttonW + buttonGap) * 2, buttonY, buttonW, 28)) {
+            minecraft.setScreen(new MeridianScreen());
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
