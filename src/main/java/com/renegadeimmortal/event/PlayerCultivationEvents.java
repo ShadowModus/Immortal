@@ -31,6 +31,10 @@ public final class PlayerCultivationEvents {
         int meditationTicks = PlayerCultivationData.getMeditationTicks(player) + 20;
         PlayerCultivationData.setMeditationTicks(player, meditationTicks);
 
+        // At a full Qi reserve, focused meditation gradually prepares the foundation for a breakthrough.
+        if (PlayerCultivationData.getQi(player) >= ModConfig.MAX_QI.get() && meditationTicks % 600 == 0) {
+            PlayerCultivationData.addBreakthroughPreparation(player, 5);
+        }
         // Gentle recovery while meditating: one point per channel every 10 seconds.
         if (meditationTicks % 200 == 0) {
             MeridianData.restoreAll(player, 1);
