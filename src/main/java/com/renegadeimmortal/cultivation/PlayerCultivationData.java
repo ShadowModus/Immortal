@@ -119,7 +119,7 @@ public final class PlayerCultivationData {
             return false;
         }
         int ticks = data.getInt(PREPARATION_MEDITATION_TICKS_KEY) + 20;
-        if (ticks >= 200) {
+        if (ticks >= 100) {
             data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
             return true;
         }
