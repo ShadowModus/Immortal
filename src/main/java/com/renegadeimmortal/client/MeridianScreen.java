@@ -3,6 +3,7 @@ package com.renegadeimmortal.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Meridian inspection presented as an illustrated page from an ancient bamboo-bound manual. */
 public final class MeridianScreen extends Screen {
@@ -10,6 +11,10 @@ public final class MeridianScreen extends Screen {
     private static final int BOOK_HEIGHT = 430;
     private static final int ROW_HEIGHT = 25;
     private int selectedChannel;
+
+    private static Component readable(String value) {
+        return Component.literal(value).withStyle(style -> style.withFont(new ResourceLocation("minecraft", "uniform")));
+    }
 
     public MeridianScreen() {
         super(Component.literal("Внутренние меридианы"));
@@ -79,7 +84,7 @@ public final class MeridianScreen extends Screen {
     }
 
     private void drawHeader(GuiGraphics g, int left, int top, int panelW) {
-        g.drawCenteredString(font, title, left + panelW / 2, top + 15, 0xFF58351E);
+        g.drawCenteredString(font, title.copy().withStyle(s -> s.withFont(new ResourceLocation("minecraft", "uniform"))), left + panelW / 2, top + 15, 0xFF58351E);
         g.drawCenteredString(font, Component.literal("ИЛЛЮСТРИРОВАННЫЙ ТРАКТАТ О ВНУТРЕННЕЙ ЦИ"),
                 left + panelW / 2, top + 30, 0xFF87633C);
         int cx = left + panelW / 2;
@@ -233,7 +238,7 @@ public final class MeridianScreen extends Screen {
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         g.fill(x, y, x + w, y + h, hovered ? 0xFF77512E : 0xFF9A7546);
         g.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFFE0C28D : 0xFFE9D9B7);
-        g.drawCenteredString(font, Component.translatable("gui.back"), x + w / 2, y + 6, 0xFF49311F);
+        g.drawCenteredString(font, Component.translatable("gui.back").withStyle(s -> s.withFont(new ResourceLocation("minecraft", "uniform"))), x + w / 2, y + 6, 0xFF49311F);
     }
 
     private int routeColor(int channel) {
