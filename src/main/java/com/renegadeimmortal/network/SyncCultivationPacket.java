@@ -1,6 +1,8 @@
 package com.renegadeimmortal.network;
 
 import com.renegadeimmortal.client.ClientCultivationData;
+import com.renegadeimmortal.client.ClientMeridianData;
+import com.renegadeimmortal.cultivation.MeridianData;
 import com.renegadeimmortal.config.ModConfig;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import net.minecraft.network.FriendlyByteBuf;
@@ -11,15 +13,30 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, boolean meditating, int preparation) {
+public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, boolean meditating, int preparation, int[] meridianIntegrity, int[] meridianBlockage, int flowEfficiency) {
     public static SyncCultivationPacket from(ServerPlayer player) {
+        int count = MeridianData.CHANNELS.length * MeridianData.SEGMENTS.length;
+        int[] integrity = new int[count];
+        int[] blockage = new int[count];
+        for (int channel = 0; channel < MeridianData.CHANNELS.length; channel++) {
+            for (int segment = 0; segment < MeridianData.SEGMENTS.length; segment++) {
+                int index = channel * MeridianData.SEGMENTS.length + segment;
+                integrity[index] = MeridianData.getSegmentIntegrity(player,
+                        MeridianData.CHANNELS[channel], MeridianData.SEGMENTS[segment]);
+                blockage[index] = MeridianData.getSegmentBlockage(player,
+                        MeridianData.CHANNELS[channel], MeridianData.SEGMENTS[segment]);
+            }
+        }
         return new SyncCultivationPacket(
                 PlayerCultivationData.getQi(player),
                 ModConfig.MAX_QI.get(),
                 PlayerCultivationData.getStage(player),
                 PlayerCultivationData.getCultivationLevel(player),
                 PlayerCultivationData.isMeditating(player),
-                PlayerCultivationData.getBreakthroughPreparation(player)
+                PlayerCultivationData.getBreakthroughPreparation(player),
+                integrity,
+                blockage,
+                MeridianData.getFlowEfficiencyPercent(player)
         );
     }
 
@@ -30,6 +47,9 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         buffer.writeVarInt(packet.level);
         buffer.writeBoolean(packet.meditating);
         buffer.writeVarInt(packet.preparation);
+        for (int value : packet.meridianIntegrity) buffer.writeVarInt(value);
+        for (int value : packet.meridianBlockage) buffer.writeVarInt(value);
+        buffer.writeVarInt(packet.flowEfficiency);
     }
 
     public static SyncCultivationPacket decode(FriendlyByteBuf buffer) {
@@ -39,8 +59,17 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 buffer.readUtf(128),
                 buffer.readVarInt(),
                 buffer.readBoolean(),
+                buffer.readVarInt(),
+                readMeridianArray(buffer),
+                readMeridianArray(buffer),
                 buffer.readVarInt()
         );
+    }
+
+    private static int[] readMeridianArray(FriendlyByteBuf buffer) {
+        int[] values = new int[MeridianData.CHANNELS.length * MeridianData.SEGMENTS.length];
+        for (int i = 0; i < values.length; i++) values[i] = buffer.readVarInt();
+        return values;
     }
 
     public static void handle(SyncCultivationPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
@@ -48,6 +77,8 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientCultivationData.update(
                         packet.qi, packet.maxQi, packet.stage, packet.level, packet.meditating, packet.preparation)));
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> ClientMeridianData.update(packet.meridianIntegrity, packet.meridianBlockage, packet.flowEfficiency)));
         context.setPacketHandled(true);
     }
 }
