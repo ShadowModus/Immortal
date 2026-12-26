@@ -6,11 +6,13 @@ import com.renegadeimmortal.network.ToggleMeditationPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Cultivation status displayed on an ancient jade inheritance artifact. */
 public final class CultivationScreen extends Screen {
     private static final int PANEL_WIDTH = 520;
     private static final int PANEL_HEIGHT = 326;
+    private static final ResourceLocation HERITAGE_PANEL = new ResourceLocation("renegadeimmortal", "textures/gui/heritage_panel.png");
 
     public CultivationScreen() {
         super(Component.translatable("screen.renegadeimmortal.cultivation"));
@@ -93,35 +95,17 @@ public final class CultivationScreen extends Screen {
     }
 
     private void drawJadeArtifact(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y + 5, x + w, y + h, 0xFF050D12);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF9B7135);
-        g.fill(x + 5, y + 5, x + w - 5, y + h - 5, 0xFF132D2C);
-        g.fill(x + 9, y + 9, x + w - 9, y + h - 9, 0xFF24534A);
-        g.fill(x + 12, y + 12, x + w - 12, y + h - 12, 0xFF102B2D);
-        g.fill(x + 15, y + 15, x + w - 15, y + h - 15, 0xFF183D3A);
-        // Gold inlay and four carved corner seals.
-        g.fill(x + 13, y + 13, x + w - 13, y + 14, 0xFFD9B66E);
-        g.fill(x + 13, y + h - 14, x + w - 13, y + h - 13, 0xFFD9B66E);
-        g.fill(x + 13, y + 13, x + 14, y + h - 13, 0xFFD9B66E);
-        g.fill(x + w - 14, y + 13, x + w - 13, y + h - 13, 0xFFD9B66E);
-        for (int i = 0; i < 4; i++) {
-            int sx = (i % 2 == 0) ? x + 18 : x + w - 26;
-            int sy = (i < 2) ? y + 18 : y + h - 26;
-            drawSeal(g, sx, sy, 4);
-        }
-        // Subtle jade veins.
-        for (int i = 0; i < 5; i++) {
-            int yy = y + 59 + i * 43;
-            if (yy < y + h - 18) g.fill(x + 17, yy, x + 20, yy + 13, 0x224EC5A0);
-        }
+        // Painted mountain-and-jade artwork replaces the old stack of flat colored rectangles.
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(w / 64.0F, h / 40.0F, 1.0F);
+        g.blit(HERITAGE_PANEL, 0, 0, 0, 0, 64, 40, 64, 40);
+        g.pose().popPose();
     }
 
     private void drawJadePanel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, 0xFFB98D48);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF17423E);
-        g.fill(x + 5, y + 5, x + w - 5, y + h - 5, 0xFF20534A);
-        g.fill(x + 7, y + 7, x + w - 7, y + h - 7, 0xFF173B39);
-        g.fill(x + 10, y + 10, x + w - 10, y + 11, 0x6689C7A8);
+        // Soft ink wash only; the illustrated texture remains visible underneath.
+        g.fill(x, y, x + w, y + h, 0x8A071412);
     }
 
     private void drawSeal(GuiGraphics g, int cx, int cy, int r) {
@@ -169,13 +153,11 @@ public final class CultivationScreen extends Screen {
     private void drawJadeButton(GuiGraphics g, int x, int y, int w, int h, String label,
                                 int mouseX, int mouseY, boolean enabled) {
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        int rim = enabled ? (hovered ? 0xFFFFE2A0 : 0xFFB98D48) : 0xFF665E49;
-        int face = enabled ? (hovered ? 0xFF397E68 : 0xFF24584D) : 0xFF293C36;
-        g.fill(x, y, x + w, y + h, rim);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF0A201F);
-        g.fill(x + 4, y + 4, x + w - 4, y + h - 4, face);
+        int shade = enabled ? (hovered ? 0xAA9A713F : 0x883B3223) : 0x88303030;
+        g.fill(x, y, x + w, y + h, shade);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + (h - 8) / 2,
                 enabled ? 0xFFFFE6B0 : 0xFF8C9586);
+        if (hovered && enabled) g.fill(x + 8, y + h - 2, x + w - 8, y + h - 1, 0xFFFFD98A);
     }
 
     @Override
