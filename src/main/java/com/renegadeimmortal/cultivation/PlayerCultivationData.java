@@ -6,11 +6,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 
 public final class PlayerCultivationData {
+    public static final int MAX_QI_CONDENSATION_LEVEL = 15;
+
     private static final String ROOT_KEY = "RenegadeImmortal";
     private static final String QI_KEY = "Qi";
-    private static final String STAGE_KEY = "Stage";
+    private static final String LEGACY_STAGE_KEY = "Stage";
+    private static final String LEVEL_KEY = "CultivationLevel";
     private static final String MEDITATING_KEY = "Meditating";
-    private static final String INITIAL_STAGE = "Смертный";
 
     private PlayerCultivationData() {
     }
@@ -20,11 +22,20 @@ public final class PlayerCultivationData {
         if (!persistentData.contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
             CompoundTag data = new CompoundTag();
             data.putLong(QI_KEY, 0L);
-            data.putString(STAGE_KEY, INITIAL_STAGE);
+            data.putInt(LEVEL_KEY, 0);
             data.putBoolean(MEDITATING_KEY, false);
             persistentData.put(ROOT_KEY, data);
         }
-        return persistentData.getCompound(ROOT_KEY);
+
+        CompoundTag data = persistentData.getCompound(ROOT_KEY);
+        // Migration for worlds created by the prototype, which stored only a stage name.
+        if (!data.contains(LEVEL_KEY, Tag.TAG_INT)) {
+            data.putInt(LEVEL_KEY, 0);
+        }
+        if (!data.contains(QI_KEY, Tag.TAG_LONG)) {
+            data.putLong(QI_KEY, 0L);
+        }
+        return data;
     }
 
     public static long getQi(Player player) {
@@ -40,9 +51,14 @@ public final class PlayerCultivationData {
         data.putLong(QI_KEY, Math.min(updated, maximum));
     }
 
+    public static int getCultivationLevel(Player player) {
+        return Math.max(0, Math.min(MAX_QI_CONDENSATION_LEVEL,
+                getData(player).getInt(LEVEL_KEY)));
+    }
+
     public static String getStage(Player player) {
-        String stage = getData(player).getString(STAGE_KEY);
-        return stage.isBlank() ? INITIAL_STAGE : stage;
+        int level = getCultivationLevel(player);
+        return level == 0 ? "Смертный" : "Сгущение Ци — " + level + "-й уровень";
     }
 
     public static boolean isMeditating(Player player) {
@@ -56,8 +72,18 @@ public final class PlayerCultivationData {
         return next;
     }
 
-    public static void setStage(Player player, String stage) {
-        if (stage == null || stage.isBlank()) return;
-        getData(player).putString(STAGE_KEY, stage);
+    public static boolean canBreakthrough(Player player) {
+        return getCultivationLevel(player) < MAX_QI_CONDENSATION_LEVEL
+                && getQi(player) >= ModConfig.MAX_QI.get();
+    }
+
+    public static boolean performBreakthrough(Player player) {
+        if (!canBreakthrough(player)) return false;
+
+        CompoundTag data = getData(player);
+        data.putLong(QI_KEY, data.getLong(QI_KEY) - ModConfig.MAX_QI.get());
+        data.putInt(LEVEL_KEY, getCultivationLevel(player) + 1);
+        data.putBoolean(MEDITATING_KEY, false);
+        return true;
     }
 }

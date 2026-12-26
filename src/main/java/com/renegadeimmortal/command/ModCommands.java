@@ -18,6 +18,8 @@ public final class ModCommands {
                         .executes(context -> showStatus(context.getSource().getPlayerOrException()))
                         .then(Commands.literal("meditate")
                                 .executes(context -> toggleMeditation(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("breakthrough")
+                                .executes(context -> breakthrough(context.getSource().getPlayerOrException())))
         );
     }
 
@@ -25,6 +27,7 @@ public final class ModCommands {
         player.sendSystemMessage(Component.literal(
                 "§6Культивация§r | Стадия: §e" + PlayerCultivationData.getStage(player)
                         + "§r | Ци: §b" + PlayerCultivationData.getQi(player)
+                        + " / " + com.renegadeimmortal.config.ModConfig.MAX_QI.get()
         ));
         return Command.SINGLE_SUCCESS;
     }
@@ -35,6 +38,20 @@ public final class ModCommands {
         player.sendSystemMessage(Component.literal(meditating
                 ? "§aВы погружаетесь в медитацию. Ци постепенно накапливается."
                 : "§eВы завершили медитацию."));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int breakthrough(ServerPlayer player) {
+        if (PlayerCultivationData.performBreakthrough(player)) {
+            player.sendSystemMessage(Component.literal(
+                    "§6Прорыв свершился! Новая ступень: §e" + PlayerCultivationData.getStage(player)));
+        } else if (PlayerCultivationData.getCultivationLevel(player)
+                >= PlayerCultivationData.MAX_QI_CONDENSATION_LEVEL) {
+            player.sendSystemMessage(Component.literal("§eДостигнут предел: 15-й уровень Сгущения Ци."));
+        } else {
+            player.sendSystemMessage(Component.literal("§cДля прорыва необходимо накопить полный запас Ци."));
+        }
+        NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
     }
 }

@@ -10,6 +10,9 @@
   "screen.renegadeimmortal.active": "активна",
   "screen.renegadeimmortal.inactive": "не активна",
   "screen.renegadeimmortal.hint": "Прогресс отображает накопленный запас Ци.",
+  "screen.renegadeimmortal.breakthrough_hint": "Для прорыва накопите %s Ци.",
   "button.renegadeimmortal.start_meditation": "Начать медитацию",
-  "button.renegadeimmortal.stop_meditation": "Завершить медитацию"
+  "button.renegadeimmortal.stop_meditation": "Завершить медитацию",
+  "button.renegadeimmortal.breakthrough": "Совершить прорыв",
+  "button.renegadeimmortal.cultivation_limit": "Предел Сгущения Ци достигнут"
 }
