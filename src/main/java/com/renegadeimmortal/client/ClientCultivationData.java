@@ -45,6 +45,6 @@ public final class ClientCultivationData {
     }
 
     public static boolean canBreakthrough() {
-        return qi >= maxQi && level < 15;
+        return qi >= maxQi && level < 15 && preparation >= 25;
     }
 }
