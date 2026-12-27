@@ -329,6 +329,28 @@ public final class PlayerCultivationData {
         return BreakthroughResult.FAILURE;
     }
 
+    /**
+     * Developer-only forced transition used to inspect the full realm-breakthrough VFX.
+     * It intentionally skips Qi, preparation, meridian quality and chance checks.
+     * No Qi is consumed; only cultivation realm/level and the normal visual cooldown change.
+     */
+    public static BreakthroughResult forceFoundationBreakthroughForTesting(ServerPlayer player) {
+        CompoundTag data = getData(player);
+        if (data.getLong(BREAKTHROUGH_LOCK_UNTIL_KEY) > player.level().getGameTime()) {
+            return BreakthroughResult.BREAKTHROUGH_IN_PROGRESS;
+        }
+
+        data.putBoolean(MEDITATING_KEY, false);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
+        data.putInt(REALM_KEY, 1);
+        data.putInt(LEVEL_KEY, 1);
+        resetBreakthroughPreparation(player);
+        data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, player.level().getGameTime() + 190L);
+        BreakthroughEffects.start(player, 0, MAX_QI_CONDENSATION_LEVEL, true, true);
+        return BreakthroughResult.SUCCESS;
+    }
+
     public static long getMeditationQiGain(Player player, long baseGain) {
         if (baseGain <= 0) return 0L;
         int flow = MeridianData.getFlowEfficiencyPercent(player);
