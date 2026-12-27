@@ -110,9 +110,8 @@ public final class CultivationScreen extends InkScreen {
                 && ClientCultivationData.getLevel() == 15;
         condition(g, 144, realmTransition ? "Основа готова на 100%" : "Основа от 25%",
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
-        condition(g, 162, "Есть куда расти",
-                ClientCultivationData.getMaxLevel() == 15
-                        || ClientCultivationData.getLevel() < ClientCultivationData.getMaxLevel());
+        int injury = ClientCultivationData.getCultivationInjury();
+        condition(g, 162, "Травма не выше 25%", injury <= 25);
         text(g, "Покориться —", 396, 192, 116, MUTED, true);
         text(g, "стать смертным.", 396, 204, 116, MUTED, true);
     }
