@@ -1,6 +1,5 @@
 package com.renegadeimmortal.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.renegadeimmortal.item.SpiritStoneItem;
@@ -14,6 +13,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,12 +57,9 @@ public final class CultivationVfxRenderer {
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         var buffers = minecraft.renderBuffers().bufferSource();
-        RenderType lines = RenderType.lines();
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.depthMask(false);
-        VertexConsumer consumer = buffers.getBuffer(lines);
+        // Светящиеся четырёхугольники с аддитивным смешиванием. Формат вершины: только позиция и цвет.
+        RenderType glow = RenderType.lightning();
+        VertexConsumer consumer = buffers.getBuffer(glow);
 
         for (var entry : ACTIVE.entrySet()) {
             Effect effect = entry.getValue();
@@ -104,9 +101,7 @@ public final class CultivationVfxRenderer {
             pose.popPose();
         }
 
-        buffers.endBatch(lines);
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
+        buffers.endBatch(glow);
     }
 
     private static void drawEffect(VertexConsumer out, Matrix4f matrix, Effect effect, float progress) {
@@ -301,8 +296,12 @@ public final class CultivationVfxRenderer {
         float side = rightArm ? 0.34F : -0.34F;
         float yaw = (float) Math.toRadians(player.getYRot());
         float forwardX = (float) -Math.sin(yaw), forwardZ = (float) Math.cos(yaw);
-        float handX = forwardX * 0.34F + (float) Math.cos(yaw) * side;
-        float handZ = forwardZ * 0.34F - (float) Math.sin(yaw) * side;
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean firstPerson = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
+        float reach = firstPerson ? 0.75F : 0.34F;
+        // При взгляде по +Z правая сторона игрока — это -X.
+        float handX = forwardX * reach - (float) Math.cos(yaw) * side;
+        float handZ = forwardZ * reach - (float) Math.sin(yaw) * side;
         float handY = player.getBbHeight() * 0.68F;
         float coreY = player.getBbHeight() * 0.52F;
         float pulse = (float) (now % 1200L) / 1200.0F;
@@ -337,10 +336,40 @@ public final class CultivationVfxRenderer {
         return Math.max(0, Math.min(255, Math.round(value * 255.0F)));
     }
 
+    /** Отрезок-луч: яркая сердцевина и мягкий ореол вместо обычной линии в один пиксель. */
     private static void line(VertexConsumer out, Matrix4f matrix,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float r, float g, float b, int alpha) {
-        out.vertex(matrix, x0, y0, z0).color(channel(r), channel(g), channel(b), alpha).endVertex();
-        out.vertex(matrix, x1, y1, z1).color(channel(r), channel(g), channel(b), alpha).endVertex();
+        Vector3f direction = new Vector3f(x1 - x0, y1 - y0, z1 - z0);
+        if (alpha <= 0 || direction.lengthSquared() < 1.0E-8F) return;
+        direction.normalize();
+        Vector3f reference = Math.abs(direction.y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+        Vector3f first = new Vector3f(direction).cross(reference).normalize();
+        Vector3f second = new Vector3f(direction).cross(first).normalize();
+        int core = Math.min(255, alpha);
+        // Две скрещённые полосы видны с любого ракурса; третья, широкая и бледная, даёт свечение.
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.009F, r, g, b, core);
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, second, 0.009F, r, g, b, core);
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.032F, r, g, b, core / 5);
+    }
+
+    private static void strip(VertexConsumer out, Matrix4f matrix,
+                              float x0, float y0, float z0, float x1, float y1, float z1,
+                              Vector3f side, float width, float r, float g, float b, int alpha) {
+        float wx = side.x * width, wy = side.y * width, wz = side.z * width;
+        // Лицевая и обратная стороны: RenderType отсекает задние грани.
+        point(out, matrix, x0 - wx, y0 - wy, z0 - wz, r, g, b, alpha);
+        point(out, matrix, x1 - wx, y1 - wy, z1 - wz, r, g, b, alpha);
+        point(out, matrix, x1 + wx, y1 + wy, z1 + wz, r, g, b, alpha);
+        point(out, matrix, x0 + wx, y0 + wy, z0 + wz, r, g, b, alpha);
+        point(out, matrix, x0 + wx, y0 + wy, z0 + wz, r, g, b, alpha);
+        point(out, matrix, x1 + wx, y1 + wy, z1 + wz, r, g, b, alpha);
+        point(out, matrix, x1 - wx, y1 - wy, z1 - wz, r, g, b, alpha);
+        point(out, matrix, x0 - wx, y0 - wy, z0 - wz, r, g, b, alpha);
+    }
+
+    private static void point(VertexConsumer out, Matrix4f matrix, float x, float y, float z,
+                              float r, float g, float b, int alpha) {
+        out.vertex(matrix, x, y, z).color(channel(r), channel(g), channel(b), alpha).endVertex();
     }
 }
