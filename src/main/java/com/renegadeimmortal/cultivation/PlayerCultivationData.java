@@ -317,7 +317,11 @@ public final class PlayerCultivationData {
         if (baseGain <= 0) return 0L;
         int flow = MeridianData.getFlowEfficiencyPercent(player);
         int injuryPenalty = getCultivationInjury(player);
-        long adjusted = baseGain * flow * (100 - injuryPenalty) / 10000L;
+        // Higher cultivation realms can absorb Qi more efficiently. The configured rate
+        // remains the baseline: Qi Condensation uses 1x, Foundation Establishment uses 3x.
+        long realmMultiplier = getRealmIndex(player) == 0 ? 1L : 3L;
+        long realmAdjustedGain = baseGain * realmMultiplier;
+        long adjusted = realmAdjustedGain * flow * (100 - injuryPenalty) / 10000L;
         return Math.max(0L, adjusted);
     }
 }
