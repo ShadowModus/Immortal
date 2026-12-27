@@ -15,6 +15,10 @@ public final class PlayerCultivationData {
     private static final String MEDITATING_KEY = "Meditating";
     private static final String CULTIVATION_INJURY_KEY = "CultivationInjury";
     private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
+    private static final String MEDITATION_LAST_X_KEY = "MeditationLastX";
+    private static final String MEDITATION_LAST_Y_KEY = "MeditationLastY";
+    private static final String MEDITATION_LAST_Z_KEY = "MeditationLastZ";
+    private static final String MEDITATION_POSITION_SET_KEY = "MeditationPositionSet";
     private static final String BREAKTHROUGH_PREPARATION_KEY = "BreakthroughPreparation";
     private static final String PREPARATION_MEDITATION_TICKS_KEY = "PreparationMeditationTicks";
     public static final int MAX_BREAKTHROUGH_PREPARATION = 100;
@@ -126,13 +130,40 @@ public final class PlayerCultivationData {
         return isNearlyStationary(player);
     }
 
-    /** Significant movement, falling, entering danger or taking damage interrupts meditation. */
+    /** Any actual movement interrupts meditation, including walking and sprinting. */
     public static boolean canContinueMeditation(Player player) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger()
                 || player.isSleeping() || player.isInWater() || player.isInLava()) {
             return false;
         }
-        return isNearlyStationary(player);
+
+        CompoundTag data = getData(player);
+        if (!data.getBoolean(MEDITATION_POSITION_SET_KEY)) {
+            rememberMeditationPosition(player, data);
+            return true;
+        }
+
+        double x = player.getX();
+        double y = player.getY();
+        double z = player.getZ();
+        double dx = x - data.getDouble(MEDITATION_LAST_X_KEY);
+        double dy = y - data.getDouble(MEDITATION_LAST_Y_KEY);
+        double dz = z - data.getDouble(MEDITATION_LAST_Z_KEY);
+
+        // Update the baseline every server tick so even a short run is detected immediately.
+        rememberMeditationPosition(player, data);
+
+        net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
+        boolean horizontalMovement = dx * dx + dz * dz > 0.0004D; // more than 0.02 blocks/tick
+        boolean verticalMovement = Math.abs(dy) > 0.02D || Math.abs(velocity.y) > 0.08D;
+        return !horizontalMovement && !verticalMovement;
+    }
+
+    private static void rememberMeditationPosition(Player player, CompoundTag data) {
+        data.putDouble(MEDITATION_LAST_X_KEY, player.getX());
+        data.putDouble(MEDITATION_LAST_Y_KEY, player.getY());
+        data.putDouble(MEDITATION_LAST_Z_KEY, player.getZ());
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, true);
     }
 
     private static boolean isNearlyStationary(Player player) {
@@ -144,6 +175,7 @@ public final class PlayerCultivationData {
         CompoundTag data = getData(player);
         data.putBoolean(MEDITATING_KEY, false);
         data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
     }
 
     public static boolean toggleMeditation(Player player) {
@@ -155,6 +187,7 @@ public final class PlayerCultivationData {
         CompoundTag data = getData(player);
         data.putBoolean(MEDITATING_KEY, true);
         data.putInt(MEDITATION_TICKS_KEY, 0);
+        rememberMeditationPosition(player, data);
         return true;
     }
 
