@@ -44,20 +44,25 @@ public final class BreakthroughEffects {
      * @param enteringFoundation true только для перехода Сгущение Ци -> Возведение основания
      */
     public static void start(ServerPlayer player, int previousRealm, int previousLevel,
-                             boolean enteringFoundation) {
-        Profile profile = enteringFoundation
-                ? foundationTransition()
+                             boolean enteringFoundation, boolean success) {
+        Profile profile = !success ? backlash()
+                : enteringFoundation ? foundationTransition()
                 : microStage(Math.max(1, Math.min(15, previousLevel + 1)));
         ACTIVE.put(player.getUUID(), new ActiveEffect(0, profile));
         NetworkHandler.broadcastBreakthroughVfx(player, enteringFoundation ? 1 : previousLevel + 1,
-                enteringFoundation);
+                enteringFoundation, success);
 
         ServerLevel level = player.serverLevel();
-        level.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0D,
-                player.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
-                SoundSource.PLAYERS, enteringFoundation ? 1.35F : 0.65F, profile.soundPitch());
-        if (enteringFoundation) {
+        if (success) {
+            level.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0D,
+                    player.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                    SoundSource.PLAYERS, enteringFoundation ? 1.35F : 0.65F, profile.soundPitch());
+        } else {
+            level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND,
+                    SoundSource.PLAYERS, 0.8F, 0.65F);
+        }
+        if (success && enteringFoundation) {
             level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                     SoundSource.PLAYERS, 1.0F, 0.65F);
         }
@@ -74,21 +79,27 @@ public final class BreakthroughEffects {
         DustParticleOptions secondary = dust(0.75F, 0.9F, 1.0F, 0.55F + 0.35F * progress);
 
         if (level <= 5) {
-            return new Profile(24, 1, 20, 1, 0.9D + progress * 0.2D,
+            return new Profile(140, 1, 20, 1, 0.9D + progress * 0.2D,
                     1.25D, primary, secondary, 1.45F - progress * 0.08F);
         }
         if (level <= 10) {
-            return new Profile(32, 2, 24, 2, 1.35D + progress * 0.25D,
+            return new Profile(140, 2, 24, 2, 1.35D + progress * 0.25D,
                     1.75D, primary, secondary, 1.28F - progress * 0.08F);
         }
-        return new Profile(40, 2, 32, 3, 1.8D + progress * 0.35D,
+        return new Profile(140, 2, 32, 3, 1.8D + progress * 0.35D,
                 2.2D, primary, secondary, 1.08F - progress * 0.08F);
     }
 
     private static Profile foundationTransition() {
-        return new Profile(64, 3, 48, 4, 3.2D, 3.4D,
+        return new Profile(190, 3, 48, 4, 3.2D, 3.4D,
                 dust(0.25F, 0.9F, 1.0F, 1.8F),
                 dust(1.0F, 0.72F, 0.3F, 1.45F), 0.72F);
+    }
+
+    private static Profile backlash() {
+        return new Profile(90, 2, 28, 2, 1.7D, 0.85D,
+                dust(1.0F, 0.16F, 0.12F, 1.35F),
+                dust(0.95F, 0.42F, 0.12F, 0.95F), 0.65F);
     }
 
     private static DustParticleOptions dust(float red, float green, float blue, float scale) {
