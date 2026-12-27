@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "renegadeimmortal:lesser_healing_pill" },
+    { "item": "minecraft:ghast_tear" },
+    { "item": "minecraft:golden_carrot" }
+  ],
+  "result": {
+    "item": "renegadeimmortal:healing_pill",
+    "count": 1
+  }
+}
