@@ -1,5 +1,8 @@
 package com.renegadeimmortal.client;
 
+import com.renegadeimmortal.cultivation.MeridianCleansing;
+import com.renegadeimmortal.network.CleanseMeridiansPacket;
+import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -41,7 +44,8 @@ public final class MeridianScreen extends InkScreen {
         drawDetails(g);
         int flow = ClientMeridianData.getFlowEfficiency();
         text(g, "Циркуляция Ци: " + flow + "%", 104, 258, 170, conditionColor(flow), true);
-        button(g, 281, 252, 100, 22, "Назад", mouseX, mouseY, true);
+        button(g, 206, 252, 144, 22, "Очистить · " + MeridianCleansing.QI_COST + " Ци", mouseX, mouseY, canCleanse());
+        button(g, 356, 252, 100, 22, "Назад", mouseX, mouseY, true);
     }
 
     private void drawBody(GuiGraphics g) {
@@ -117,6 +121,17 @@ public final class MeridianScreen extends InkScreen {
         return value >= 75 ? 0xFF7FF0C8 : value >= 45 ? 0xFFF0C060 : 0xFFE0584C;
     }
 
+    /** Кнопка активна, когда есть что очищать и хватает Ци; окончательно проверяет сервер. */
+    private static boolean canCleanse() {
+        if (ClientCultivationData.getQi() < MeridianCleansing.QI_COST) return false;
+        for (int channel = 0; channel < NAMES.length; channel++) {
+            for (int segment = 0; segment < 3; segment++) {
+                if (ClientMeridianData.getBlockage(channel, segment) > 0) return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
         for (int channel = 0; channel < NAMES.length; channel++) {
@@ -127,7 +142,11 @@ public final class MeridianScreen extends InkScreen {
                 return true;
             }
         }
-        if (inside(mouseX, mouseY, 281, 252, 100, 22)) {
+        if (inside(mouseX, mouseY, 206, 252, 144, 22)) {
+            if (canCleanse()) NetworkHandler.sendToServer(new CleanseMeridiansPacket());
+            return true;
+        }
+        if (inside(mouseX, mouseY, 356, 252, 100, 22)) {
             minecraft.setScreen(new CultivationScreen());
             return true;
         }
