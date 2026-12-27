@@ -115,23 +115,29 @@ public final class PlayerCultivationData {
         return getData(player).getBoolean(MEDITATING_KEY);
     }
 
-    /** Meditation can only begin while the cultivator is alive, grounded and undisturbed. */
+    /** Meditation starts when the cultivator is alive, conscious, not mounted and outside fluids. */
     public static boolean canStartMeditation(Player player) {
-        return player.isAlive()
-                && !player.isSpectator()
-                && !player.isPassenger()
-                && !player.isSleeping()
-                && !player.isSprinting()
-                && player.onGround()
-                && !player.isInWater()
-                && !player.isInLava();
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || player.isSleeping() || player.isInWater() || player.isInLava()) {
+            return false;
+        }
+        // Do not rely on onGround()/isSprinting(): both can remain transiently out of sync
+        // between client and integrated server even when the player is visibly standing still.
+        return isNearlyStationary(player);
     }
 
-    /** Moving, falling, entering danger or taking damage interrupts focused meditation. */
+    /** Significant movement, falling, entering danger or taking damage interrupts meditation. */
     public static boolean canContinueMeditation(Player player) {
-        if (!canStartMeditation(player)) return false;
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || player.isSleeping() || player.isInWater() || player.isInLava()) {
+            return false;
+        }
+        return isNearlyStationary(player);
+    }
+
+    private static boolean isNearlyStationary(Player player) {
         net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
-        return velocity.horizontalDistanceSqr() <= 0.0025D && Math.abs(velocity.y) <= 0.02D;
+        return velocity.horizontalDistanceSqr() <= 0.01D && Math.abs(velocity.y) <= 0.08D;
     }
 
     public static void stopMeditation(Player player) {
