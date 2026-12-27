@@ -1,6 +1,7 @@
 package com.renegadeimmortal.cultivation;
 
 import com.renegadeimmortal.RenegadeImmortal;
+import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +49,8 @@ public final class BreakthroughEffects {
                 ? foundationTransition()
                 : microStage(Math.max(1, Math.min(15, previousLevel + 1)));
         ACTIVE.put(player.getUUID(), new ActiveEffect(0, profile));
+        NetworkHandler.broadcastBreakthroughVfx(player, enteringFoundation ? 1 : previousLevel + 1,
+                enteringFoundation);
 
         ServerLevel level = player.serverLevel();
         level.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0D,
