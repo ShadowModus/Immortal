@@ -293,7 +293,9 @@ public final class PlayerCultivationData {
                 data.putInt(LEVEL_KEY, level + 1);
             }
             resetBreakthroughPreparation(player);
-            if (player instanceof ServerPlayer serverPlayer) BreakthroughEffects.start(serverPlayer);
+            if (player instanceof ServerPlayer serverPlayer) {
+                BreakthroughEffects.start(serverPlayer, realm, level, enteringFoundation);
+            }
             return BreakthroughResult.SUCCESS;
         }
 
