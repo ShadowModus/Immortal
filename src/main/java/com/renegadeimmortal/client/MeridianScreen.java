@@ -43,7 +43,7 @@ public final class MeridianScreen extends InkScreen {
         drawList(g, mouseX, mouseY);
         drawDetails(g);
         int flow = ClientMeridianData.getFlowEfficiency();
-        text(g, "Циркуляция Ци: " + flow + "%", 104, 258, 170, conditionColor(flow), true);
+        text(g, "Поток Ци: " + flow + "%", 104, 258, 96, conditionColor(flow), true);
         button(g, 206, 252, 144, 22, "Очистить · " + MeridianCleansing.QI_COST + " Ци", mouseX, mouseY, canCleanse());
         button(g, 356, 252, 100, 22, "Назад", mouseX, mouseY, true);
     }
