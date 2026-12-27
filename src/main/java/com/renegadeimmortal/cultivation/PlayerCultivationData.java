@@ -11,6 +11,7 @@ public final class PlayerCultivationData {
     private static final String ROOT_KEY = "RenegadeImmortal";
     private static final String QI_KEY = "Qi";
     private static final String LEVEL_KEY = "CultivationLevel";
+    private static final String REALM_KEY = "CultivationRealm";
     private static final String MEDITATING_KEY = "Meditating";
     private static final String CULTIVATION_INJURY_KEY = "CultivationInjury";
     private static final String MEDITATION_TICKS_KEY = "MeditationTicks";
@@ -24,7 +25,8 @@ public final class PlayerCultivationData {
         FAILURE,
         INSUFFICIENT_QI,
         INSUFFICIENT_PREPARATION,
-        CULTIVATION_LIMIT
+        CULTIVATION_LIMIT,
+        INSUFFICIENT_MERIDIAN_QUALITY
     }
 
     private PlayerCultivationData() {
@@ -38,6 +40,7 @@ public final class PlayerCultivationData {
 
         CompoundTag data = persistentData.getCompound(ROOT_KEY);
         if (!data.contains(LEVEL_KEY, Tag.TAG_INT)) data.putInt(LEVEL_KEY, 0);
+        if (!data.contains(REALM_KEY, Tag.TAG_INT)) data.putInt(REALM_KEY, 0);
         if (!data.contains(QI_KEY, Tag.TAG_LONG)) data.putLong(QI_KEY, 0L);
         if (!data.contains(CULTIVATION_INJURY_KEY, Tag.TAG_INT)) data.putInt(CULTIVATION_INJURY_KEY, 0);
         if (!data.contains(MEDITATION_TICKS_KEY, Tag.TAG_INT)) data.putInt(MEDITATION_TICKS_KEY, 0);
@@ -54,7 +57,7 @@ public final class PlayerCultivationData {
         if (amount <= 0) return;
         CompoundTag data = getData(player);
         long current = data.getLong(QI_KEY);
-        long maximum = ModConfig.MAX_QI.get();
+        long maximum = getMaxQi(player);
         long updated = current > maximum - amount ? maximum : current + amount;
         data.putLong(QI_KEY, Math.min(updated, maximum));
     }
@@ -68,26 +71,92 @@ public final class PlayerCultivationData {
         return true;
     }
 
+    public static int getRealmIndex(Player player) {
+        return Math.max(0, Math.min(1, getData(player).getInt(REALM_KEY)));
+    }
+
     public static int getCultivationLevel(Player player) {
-        return Math.max(0, Math.min(MAX_QI_CONDENSATION_LEVEL,
-                getData(player).getInt(LEVEL_KEY)));
+        int max = getRealmIndex(player) == 0 ? MAX_QI_CONDENSATION_LEVEL : 3;
+        return Math.max(0, Math.min(max, getData(player).getInt(LEVEL_KEY)));
+    }
+
+    public static int getMaxCultivationLevel(Player player) {
+        return getRealmIndex(player) == 0 ? MAX_QI_CONDENSATION_LEVEL : 3;
+    }
+
+    public static long getMaxQi(Player player) {
+        long base = ModConfig.MAX_QI.get();
+        return getRealmIndex(player) == 0 ? base : (base > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : base * 3L);
     }
 
     public static String getStage(Player player) {
+        int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
-        return level == 0 ? "Смертный" : "Сгущение Ци — " + level + "-й уровень";
+        if (realm == 0) return level == 0 ? "Смертный" : "Сгущение Ци — " + level + "-й уровень";
+        String[] names = {"", "Начальная ступень", "Средняя ступень", "Поздняя ступень"};
+        return "Создание основы — " + names[Math.max(1, Math.min(3, level))];
+    }
+
+    public static double getCombatDamageMultiplier(Player player) {
+        int realm = getRealmIndex(player);
+        int level = getCultivationLevel(player);
+        if (realm == 0) return 1.0D + level * 0.01D;
+        return 1.15D + Math.max(0, level - 1) * 0.05D;
+    }
+
+    public static float getDamageReduction(Player player) {
+        int realm = getRealmIndex(player);
+        int level = getCultivationLevel(player);
+        if (realm == 0) return Math.min(0.075F, level * 0.005F);
+        return Math.min(0.16F, 0.10F + Math.max(0, level - 1) * 0.03F);
     }
 
     public static boolean isMeditating(Player player) {
         return getData(player).getBoolean(MEDITATING_KEY);
     }
 
-    public static boolean toggleMeditation(Player player) {
+    /** Meditation starts when the cultivator is alive, conscious, not mounted and outside fluids. */
+    public static boolean canStartMeditation(Player player) {
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || player.isSleeping() || player.isInWater() || player.isInLava()) {
+            return false;
+        }
+        // Do not rely on onGround()/isSprinting(): both can remain transiently out of sync
+        // between client and integrated server even when the player is visibly standing still.
+        return isNearlyStationary(player);
+    }
+
+    /** Running, significant movement, falling, entering danger or taking damage interrupts meditation. */
+    public static boolean canContinueMeditation(Player player) {
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || player.isSleeping() || player.isInWater() || player.isInLava()
+                || player.isSprinting()) {
+            return false;
+        }
+        return isNearlyStationary(player);
+    }
+
+    private static boolean isNearlyStationary(Player player) {
+        net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
+        return velocity.horizontalDistanceSqr() <= 0.0025D && Math.abs(velocity.y) <= 0.08D;
+    }
+
+    public static void stopMeditation(Player player) {
         CompoundTag data = getData(player);
-        boolean next = !data.getBoolean(MEDITATING_KEY);
-        data.putBoolean(MEDITATING_KEY, next);
+        data.putBoolean(MEDITATING_KEY, false);
         data.putInt(MEDITATION_TICKS_KEY, 0);
-        return next;
+    }
+
+    public static boolean toggleMeditation(Player player) {
+        if (isMeditating(player)) {
+            stopMeditation(player);
+            return false;
+        }
+        if (!canStartMeditation(player)) return false;
+        CompoundTag data = getData(player);
+        data.putBoolean(MEDITATING_KEY, true);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        return true;
     }
 
     public static int getCultivationInjury(Player player) {
@@ -123,7 +192,7 @@ public final class PlayerCultivationData {
 
     public static boolean tickBreakthroughPreparation(Player player) {
         CompoundTag data = getData(player);
-        if (getQi(player) < ModConfig.MAX_QI.get()) {
+        if (getQi(player) < getMaxQi(player)) {
             data.putInt(PREPARATION_MEDITATION_TICKS_KEY, 0);
             return false;
         }
@@ -150,26 +219,31 @@ public final class PlayerCultivationData {
     }
 
     public static BreakthroughResult attemptBreakthrough(Player player) {
-        if (getCultivationLevel(player) >= MAX_QI_CONDENSATION_LEVEL) {
-            return BreakthroughResult.CULTIVATION_LIMIT;
-        }
-
-        long requiredQi = ModConfig.MAX_QI.get();
-        if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
-        if (getBreakthroughPreparation(player) < MIN_BREAKTHROUGH_PREPARATION) {
-            return BreakthroughResult.INSUFFICIENT_PREPARATION;
-        }
-
+        int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
+        int maxLevel = getMaxCultivationLevel(player);
+        if (realm == 1 && level >= maxLevel) return BreakthroughResult.CULTIVATION_LIMIT;
+
+        long requiredQi = getMaxQi(player);
+        if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
+        boolean enteringFoundation = realm == 0 && level >= MAX_QI_CONDENSATION_LEVEL;
+        int requiredPreparation = enteringFoundation ? MAX_BREAKTHROUGH_PREPARATION : MIN_BREAKTHROUGH_PREPARATION;
+        if (getBreakthroughPreparation(player) < requiredPreparation) return BreakthroughResult.INSUFFICIENT_PREPARATION;
+
         int meridianHealth = MeridianData.getFlowEfficiencyPercent(player);
+        if (enteringFoundation && (meridianHealth < 70 || getCultivationInjury(player) > 25)) {
+            return BreakthroughResult.INSUFFICIENT_MERIDIAN_QUALITY;
+        }
         int injury = getCultivationInjury(player);
         int preparation = getBreakthroughPreparation(player);
 
-        // Low preparation is intentionally risky; full preparation gives a strong but not guaranteed chance.
-        // At level 0 with healthy meridians and no injury: 25% preparation = 46.15%, 100% = 87.4%.
-        double successChance = 27.0D - level * 1.35D
-                + (meridianHealth - 70) * 0.18D
-                - injury * 0.30D + preparation * 0.55D;
+        // Full preparation, perfect meridian flow and no cultivation injury give a 98% chance
+        // at every ordinary breakthrough, including the transition into Foundation Establishment.
+        // Missing preparation, reduced flow and cultivation injury lower the chance independently.
+        double successChance = 98.0D
+                - (MAX_BREAKTHROUGH_PREPARATION - preparation) * 0.35D
+                - (100 - meridianHealth) * 0.25D
+                - injury * 0.50D;
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
@@ -178,7 +252,12 @@ public final class PlayerCultivationData {
 
         if (player.getRandom().nextDouble() < successChance / 100.0D) {
             data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
-            data.putInt(LEVEL_KEY, level + 1);
+            if (enteringFoundation) {
+                data.putInt(REALM_KEY, 1);
+                data.putInt(LEVEL_KEY, 1);
+            } else {
+                data.putInt(LEVEL_KEY, level + 1);
+            }
             resetBreakthroughPreparation(player);
             return BreakthroughResult.SUCCESS;
         }
@@ -206,6 +285,6 @@ public final class PlayerCultivationData {
         int flow = MeridianData.getFlowEfficiencyPercent(player);
         int injuryPenalty = getCultivationInjury(player);
         long adjusted = baseGain * flow * (100 - injuryPenalty) / 10000L;
-        return Math.max(1L, adjusted);
+        return Math.max(0L, adjusted);
     }
 }
