@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
@@ -16,53 +17,134 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Вспышка, расходящееся кольцо и восходящая спираль Ци после удачного прорыва. Видны всем рядом. */
+/**
+ * Серверная хореография прорывов. Микростадии Сгущения Ци получают
+ * нарастающие по масштабу эффекты; переход в Возведение основания — отдельный
+ * крупный эффект. Геометрический клиентский рендерер будет следующим слоем VFX.
+ */
 @Mod.EventBusSubscriber(modid = RenegadeImmortal.MOD_ID)
 public final class BreakthroughEffects {
-    private static final int DURATION = 40;
-    private static final Map<UUID, Integer> ACTIVE = new HashMap<>();
-    private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1.0F, 0.8F, 0.3F), 1.4F);
-    private static final DustParticleOptions CYAN = new DustParticleOptions(new Vector3f(0.35F, 0.9F, 0.95F), 1.2F);
+    private static final Map<UUID, ActiveEffect> ACTIVE = new HashMap<>();
+
+    private record Profile(int duration, int ringCount, int pointsPerRing, int spiralStrands,
+                           double maxRadius, double spiralHeight, DustParticleOptions primary,
+                           DustParticleOptions secondary, float soundPitch) {
+    }
+
+    private record ActiveEffect(int tick, Profile profile) {
+    }
 
     private BreakthroughEffects() {
     }
 
-    public static void start(ServerPlayer player) {
-        ACTIVE.put(player.getUUID(), 0);
+    /**
+     * @param previousRealm сфера до прорыва
+     * @param previousLevel уровень до прорыва
+     * @param enteringFoundation true только для перехода Сгущение Ци -> Возведение основания
+     */
+    public static void start(ServerPlayer player, int previousRealm, int previousLevel,
+                             boolean enteringFoundation) {
+        Profile profile = enteringFoundation
+                ? foundationTransition()
+                : microStage(Math.max(1, Math.min(15, previousLevel + 1)));
+        ACTIVE.put(player.getUUID(), new ActiveEffect(0, profile));
+
         ServerLevel level = player.serverLevel();
-        level.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0D, player.getZ(),
-                1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.4F);
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.7F);
+        level.sendParticles(ParticleTypes.FLASH, player.getX(), player.getY() + 1.0D,
+                player.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                SoundSource.PLAYERS, enteringFoundation ? 1.35F : 0.65F, profile.soundPitch());
+        if (enteringFoundation) {
+            level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
+                    SoundSource.PLAYERS, 1.0F, 0.65F);
+        }
+    }
+
+    private static Profile microStage(int level) {
+        // Цвет и масштаб постепенно меняются внутри одной сферы.
+        float progress = (level - 1) / 14.0F;
+        DustParticleOptions primary = dust(
+                0.25F + 0.55F * progress,
+                0.72F + 0.18F * progress,
+                0.95F - 0.25F * progress,
+                0.75F + 0.45F * progress);
+        DustParticleOptions secondary = dust(0.75F, 0.9F, 1.0F, 0.55F + 0.35F * progress);
+
+        if (level <= 5) {
+            return new Profile(24, 1, 20, 1, 0.9D + progress * 0.2D,
+                    1.25D, primary, secondary, 1.45F - progress * 0.08F);
+        }
+        if (level <= 10) {
+            return new Profile(32, 2, 24, 2, 1.35D + progress * 0.25D,
+                    1.75D, primary, secondary, 1.28F - progress * 0.08F);
+        }
+        return new Profile(40, 2, 32, 3, 1.8D + progress * 0.35D,
+                2.2D, primary, secondary, 1.08F - progress * 0.08F);
+    }
+
+    private static Profile foundationTransition() {
+        return new Profile(64, 3, 48, 4, 3.2D, 3.4D,
+                dust(0.25F, 0.9F, 1.0F, 1.8F),
+                dust(1.0F, 0.72F, 0.3F, 1.45F), 0.72F);
+    }
+
+    private static DustParticleOptions dust(float red, float green, float blue, float scale) {
+        return new DustParticleOptions(new Vector3f(red, green, blue), scale);
     }
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        Integer tick = ACTIVE.get(player.getUUID());
-        if (tick == null) return;
+        ActiveEffect active = ACTIVE.get(player.getUUID());
+        if (active == null) return;
+
+        Profile profile = active.profile();
+        int tick = active.tick();
         ServerLevel level = player.serverLevel();
         double x = player.getX();
         double y = player.getY();
         double z = player.getZ();
 
-        // Две волны кольца у ног.
-        if (tick < 16 || (tick >= 20 && tick < 36)) {
-            double radius = 0.4D + (tick % 20) * 0.22D;
-            for (int i = 0; i < 40; i++) {
-                double angle = Math.PI * 2.0D * i / 40.0D;
-                level.sendParticles(tick < 20 ? GOLD : CYAN, x + Math.cos(angle) * radius, y + 0.15D,
-                        z + Math.sin(angle) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        // Кольца расходятся от земли. Для малых прорывов используется одно кольцо,
+        // для поздних уровней — несколько волн, для перехода сферы — три.
+        if (tick % 2 == 0) {
+            for (int ring = 0; ring < profile.ringCount(); ring++) {
+                int ringAge = Math.max(0, tick - ring * 7);
+                if (ringAge >= profile.duration() / 2) continue;
+                double radius = 0.25D + profile.maxRadius()
+                        * Math.min(1.0D, ringAge / (double) (profile.duration() / 2));
+                DustParticleOptions color = ring % 2 == 0 ? profile.primary() : profile.secondary();
+                for (int point = 0; point < profile.pointsPerRing(); point++) {
+                    double angle = Math.PI * 2.0D * point / profile.pointsPerRing();
+                    level.sendParticles(color, x + Math.cos(angle) * radius, y + 0.12D + ring * 0.025D,
+                            z + Math.sin(angle) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                }
             }
         }
-        // Двойная спираль вокруг тела.
-        for (int strand = 0; strand < 2; strand++) {
-            double angle = tick * 0.45D + strand * Math.PI;
-            level.sendParticles(ParticleTypes.END_ROD, x + Math.cos(angle) * 0.9D, y + tick * 0.065D,
-                    z + Math.sin(angle) * 0.9D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+
+        // Спиральные потоки постепенно поднимаются вокруг тела.
+        for (int strand = 0; strand < profile.spiralStrands(); strand++) {
+            double phase = tick * (0.28D + profile.spiralStrands() * 0.035D)
+                    + strand * Math.PI * 2.0D / profile.spiralStrands();
+            double radius = 0.45D + profile.maxRadius() * 0.22D;
+            double height = (tick / (double) profile.duration()) * profile.spiralHeight();
+            level.sendParticles(strand % 2 == 0 ? profile.primary() : profile.secondary(),
+                    x + Math.cos(phase) * radius, y + 0.15D + height,
+                    z + Math.sin(phase) * radius, 1, 0.0D, 0.015D, 0.0D, 0.0D);
         }
 
-        if (tick + 1 >= DURATION) ACTIVE.remove(player.getUUID());
-        else ACTIVE.put(player.getUUID(), tick + 1);
+        // Небольшие искры добавляются только на более высоких уровнях и переходе сферы.
+        if (profile.spiralStrands() >= 3 && tick % 3 == 0) {
+            level.sendParticles(ParticleTypes.END_ROD, x, y + 0.6D, z,
+                    2, 0.55D, 0.8D, 0.55D, 0.015D);
+        }
+
+        if (tick + 1 >= profile.duration()) ACTIVE.remove(player.getUUID());
+        else ACTIVE.put(player.getUUID(), new ActiveEffect(tick + 1, profile));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        ACTIVE.remove(event.getEntity().getUUID());
     }
 }
