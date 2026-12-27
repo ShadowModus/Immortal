@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "renegadeimmortal:healing_pill" },
+    { "item": "minecraft:golden_apple" },
+    { "item": "minecraft:phantom_membrane" }
+  ],
+  "result": {
+    "item": "renegadeimmortal:superior_healing_pill",
+    "count": 1
+  }
+}
