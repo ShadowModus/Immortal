@@ -126,10 +126,11 @@ public final class PlayerCultivationData {
         return isNearlyStationary(player);
     }
 
-    /** Significant movement, falling, entering danger or taking damage interrupts meditation. */
+    /** Running, significant movement, falling, entering danger or taking damage interrupts meditation. */
     public static boolean canContinueMeditation(Player player) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger()
-                || player.isSleeping() || player.isInWater() || player.isInLava()) {
+                || player.isSleeping() || player.isInWater() || player.isInLava()
+                || player.isSprinting()) {
             return false;
         }
         return isNearlyStationary(player);
@@ -137,7 +138,7 @@ public final class PlayerCultivationData {
 
     private static boolean isNearlyStationary(Player player) {
         net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
-        return velocity.horizontalDistanceSqr() <= 0.01D && Math.abs(velocity.y) <= 0.08D;
+        return velocity.horizontalDistanceSqr() <= 0.0025D && Math.abs(velocity.y) <= 0.08D;
     }
 
     public static void stopMeditation(Player player) {
@@ -236,12 +237,13 @@ public final class PlayerCultivationData {
         int injury = getCultivationInjury(player);
         int preparation = getBreakthroughPreparation(player);
 
-        // Low preparation is intentionally risky; full preparation gives a strong but not guaranteed chance.
-        // At level 0 with healthy meridians and no injury: 25% preparation = 46.15%, 100% = 87.4%.
-        double successChance = 27.0D - level * 1.35D
-                + (meridianHealth - 70) * 0.18D
-                - injury * 0.30D + preparation * 0.55D;
-        if (enteringFoundation) successChance = Math.min(90.0D, successChance + 5.0D);
+        // Full preparation, perfect meridian flow and no cultivation injury give a 98% chance
+        // at every ordinary breakthrough, including the transition into Foundation Establishment.
+        // Missing preparation, reduced flow and cultivation injury lower the chance independently.
+        double successChance = 98.0D
+                - (MAX_BREAKTHROUGH_PREPARATION - preparation) * 0.35D
+                - (100 - meridianHealth) * 0.25D
+                - injury * 0.50D;
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
