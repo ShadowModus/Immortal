@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RenegadeImmortal.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -37,9 +37,10 @@ public final class NetworkHandler {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), SyncCultivationPacket.from(player));
     }
 
-    public static void broadcastBreakthroughVfx(ServerPlayer player, int stage, boolean foundationTransition) {
+    public static void broadcastBreakthroughVfx(ServerPlayer player, int stage,
+                                                  boolean foundationTransition, boolean success) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                BreakthroughVfxPacket.forPlayer(player, stage, foundationTransition));
+                BreakthroughVfxPacket.forPlayer(player, stage, foundationTransition, success));
     }
 
     public static void sendToServer(ToggleMeditationPacket packet) {
