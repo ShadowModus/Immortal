@@ -109,11 +109,13 @@ public final class SpiritStoneItem extends Item {
         Vec3 hand = core.add(look.scale(0.9D)).add(side).add(0.0D, 0.15D, 0.0D);
         ServerLevel level = player.serverLevel();
         for (int i = 0; i < 3; i++) {
-            // ENCHANT рождается в точке (цель + смещение) и летит к цели; при count = 0 смещение передаётся как есть.
-            Vec3 from = hand.subtract(core).add((player.getRandom().nextDouble() - 0.5D) * 0.35D,
-                    (player.getRandom().nextDouble() - 0.5D) * 0.35D,
-                    (player.getRandom().nextDouble() - 0.5D) * 0.35D);
-            level.sendParticles(ParticleTypes.ENCHANT, core.x, core.y, core.z, 0, from.x, from.y, from.z, 1.0D);
+            // Частица рождается у камня и получает скорость в сторону даньтяня.
+            Vec3 towardCore = core.subtract(hand).normalize().scale(0.12D)
+                    .add((player.getRandom().nextDouble() - 0.5D) * 0.025D,
+                            (player.getRandom().nextDouble() - 0.5D) * 0.025D,
+                            (player.getRandom().nextDouble() - 0.5D) * 0.025D);
+            level.sendParticles(ParticleTypes.ENCHANT, hand.x, hand.y, hand.z,
+                    0, towardCore.x, towardCore.y, towardCore.z, 1.0D);
         }
         level.sendParticles(new DustParticleOptions(auraColor(), 0.6F), hand.x, hand.y, hand.z,
                 2, 0.12D, 0.12D, 0.12D, 0.0D);
