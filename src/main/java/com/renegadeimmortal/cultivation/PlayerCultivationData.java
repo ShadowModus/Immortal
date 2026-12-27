@@ -22,6 +22,7 @@ public final class PlayerCultivationData {
     private static final String MEDITATION_POSITION_SET_KEY = "MeditationPositionSet";
     private static final String BREAKTHROUGH_PREPARATION_KEY = "BreakthroughPreparation";
     private static final String PREPARATION_MEDITATION_TICKS_KEY = "PreparationMeditationTicks";
+    private static final String BREAKTHROUGH_LOCK_UNTIL_KEY = "BreakthroughLockUntil";
     public static final int MAX_BREAKTHROUGH_PREPARATION = 100;
     public static final int MIN_BREAKTHROUGH_PREPARATION = 25;
 
@@ -30,6 +31,7 @@ public final class PlayerCultivationData {
         FAILURE,
         INSUFFICIENT_QI,
         INSUFFICIENT_PREPARATION,
+        BREAKTHROUGH_IN_PROGRESS,
         CULTIVATION_LIMIT,
         INSUFFICIENT_MERIDIAN_QUALITY
     }
@@ -253,6 +255,10 @@ public final class PlayerCultivationData {
     }
 
     public static BreakthroughResult attemptBreakthrough(Player player) {
+        if (player instanceof ServerPlayer serverPlayer
+                && getData(player).getLong(BREAKTHROUGH_LOCK_UNTIL_KEY) > serverPlayer.level().getGameTime()) {
+            return BreakthroughResult.BREAKTHROUGH_IN_PROGRESS;
+        }
         int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
         int maxLevel = getMaxCultivationLevel(player);
@@ -294,7 +300,9 @@ public final class PlayerCultivationData {
             }
             resetBreakthroughPreparation(player);
             if (player instanceof ServerPlayer serverPlayer) {
-                BreakthroughEffects.start(serverPlayer, realm, level, enteringFoundation);
+                long durationTicks = enteringFoundation ? 190L : 140L;
+                data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, serverPlayer.level().getGameTime() + durationTicks);
+                BreakthroughEffects.start(serverPlayer, realm, level, enteringFoundation, true);
             }
             return BreakthroughResult.SUCCESS;
         }
@@ -314,6 +322,10 @@ public final class PlayerCultivationData {
             }
         }
         resetBreakthroughPreparation(player);
+        if (player instanceof ServerPlayer serverPlayer) {
+            data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, serverPlayer.level().getGameTime() + 90L);
+            BreakthroughEffects.start(serverPlayer, realm, level, false, false);
+        }
         return BreakthroughResult.FAILURE;
     }
 
