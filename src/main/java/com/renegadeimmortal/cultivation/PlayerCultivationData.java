@@ -133,7 +133,8 @@ public final class PlayerCultivationData {
     /** Any actual movement interrupts meditation, including walking and sprinting. */
     public static boolean canContinueMeditation(Player player) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger()
-                || player.isSleeping() || player.isInWater() || player.isInLava()) {
+                || player.isSleeping() || player.isInWater() || player.isInLava()
+                || player.isSprinting()) {
             return false;
         }
 
