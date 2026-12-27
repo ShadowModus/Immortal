@@ -3,6 +3,8 @@ package com.renegadeimmortal.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.renegadeimmortal.item.SpiritStoneItem;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
@@ -82,6 +84,20 @@ public final class CultivationVfxRenderer {
             pose.popPose();
         }
 
+        // Поглощение камня рисуется на клиенте для всех видимых игроков без пакетов каждый тик.
+        for (Player player : minecraft.level.players()) {
+            if (!player.isAlive() || !player.isUsingItem()
+                    || !(player.getUseItem().getItem() instanceof SpiritStoneItem)) continue;
+            double partial = event.getPartialTick();
+            double x = player.xOld + (player.getX() - player.xOld) * partial - camera.x;
+            double y = player.yOld + (player.getY() - player.yOld) * partial - camera.y;
+            double z = player.zOld + (player.getZ() - player.zOld) * partial - camera.z;
+            pose.pushPose();
+            pose.translate(x, y, z);
+            drawQiAbsorption(consumer, pose.last().pose(), player, now);
+            pose.popPose();
+        }
+
         buffers.endBatch(lines);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
@@ -125,6 +141,29 @@ public final class CultivationVfxRenderer {
             drawSpiral(out, matrix, radius, height, 150,
                     progress * (foundation ? 5.5F : 4.0F) + strand * (float) (Math.PI * 2.0 / strands),
                     r, g, b, alpha, foundation ? 0.95F : 0.7F);
+        }
+
+        // Три близкие винтовые ленты создают ощущение объёмного потока Ци.
+        int ribbonCount = foundation ? 5 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
+        for (int ribbon = 0; ribbon < ribbonCount; ribbon++) {
+            drawEnergyRibbon(out, matrix, radius * (1.08F + ribbon * 0.075F),
+                    height * (0.88F + ribbon * 0.035F), 96,
+                    progress * (foundation ? 4.2F : 3.1F) + ribbon * 1.35F,
+                    r, g, b, (int) (alpha * (0.52F - ribbon * 0.055F)));
+        }
+
+        // Рунические знаки проявляются на внешнем кольце на более высоких ступенях.
+        if (foundation || stage >= 6) {
+            int runes = foundation ? 16 : stage >= 11 ? 10 : 6;
+            float runeRadius = maxRadius * 0.78F;
+            for (int i = 0; i < runes; i++) {
+                float angle = (float) (Math.PI * 2.0 * i / runes) + progress * 0.22F;
+                float runeAlpha = alpha * (0.72F + 0.18F * (float) Math.sin(progress * 8.0F + i));
+                drawRune(out, matrix, (float) Math.cos(angle) * runeRadius,
+                        0.22F + (i % 3) * 0.045F, (float) Math.sin(angle) * runeRadius,
+                        angle, foundation ? 0.20F : 0.12F,
+                        1.0F, 0.82F, 0.48F, (int) runeAlpha);
+            }
         }
 
         // Высокие микростадии и переход сферы получают расходящиеся лучи печати.
@@ -173,6 +212,92 @@ public final class CultivationVfxRenderer {
             previousX = x;
             previousY = y;
             previousZ = z;
+        }
+    }
+
+
+    /** Лента строится из трёх близких винтовых линий с переменной яркостью. */
+    private static void drawEnergyRibbon(VertexConsumer out, Matrix4f matrix, float radius,
+                                         float height, int segments, float phase,
+                                         float r, float g, float b, int alpha) {
+        for (int lane = -1; lane <= 1; lane++) {
+            float laneOffset = lane * 0.045F;
+            float px = 0.0F, py = 0.0F, pz = 0.0F;
+            for (int i = 0; i <= segments; i++) {
+                float t = i / (float) segments;
+                float angle = phase + t * (float) (Math.PI * 4.0);
+                float wave = (float) Math.sin(t * Math.PI);
+                float currentRadius = radius * (0.72F + 0.28F * t) + laneOffset;
+                float x = (float) Math.cos(angle) * currentRadius;
+                float y = 0.14F + t * height + lane * 0.018F;
+                float z = (float) Math.sin(angle) * currentRadius;
+                if (i > 0) {
+                    int segmentAlpha = (int) (alpha * (0.28F + 0.72F * wave));
+                    line(out, matrix, px, py, pz, x, y, z,
+                            Math.min(1.0F, r + 0.16F), Math.min(1.0F, g + 0.12F),
+                            Math.min(1.0F, b + 0.10F), segmentAlpha);
+                }
+                px = x; py = y; pz = z;
+            }
+        }
+    }
+
+    /** Компактная угловатая печать, ориентированная по касательной к внешнему кольцу. */
+    private static void drawRune(VertexConsumer out, Matrix4f matrix, float x, float y, float z,
+                                 float rotation, float size, float r, float g, float b, int alpha) {
+        float c = (float) Math.cos(rotation), sn = (float) Math.sin(rotation);
+        float[][] points = {
+                {-0.45F, -0.5F}, {-0.12F, 0.45F}, {0.12F, -0.08F},
+                {0.42F, 0.5F}, {0.38F, -0.5F}, {-0.38F, 0.5F}
+        };
+        for (int i = 0; i < points.length - 1; i++) {
+            float ax = points[i][0] * size, ay = points[i][1] * size;
+            float bx = points[i + 1][0] * size, by = points[i + 1][1] * size;
+            float x0 = x + ax * c - ay * sn, z0 = z + ax * sn + ay * c;
+            float x1 = x + bx * c - by * sn, z1 = z + bx * sn + by * c;
+            line(out, matrix, x0, y + 0.01F, z0, x1, y + 0.01F, z1, r, g, b, alpha);
+        }
+        line(out, matrix, x - size * 0.32F * c, y + 0.012F, z - size * 0.32F * sn,
+                x + size * 0.32F * c, y + 0.012F, z + size * 0.32F * sn,
+                r, g, b, alpha);
+    }
+
+    /** Поток от руки с камнем к даньтяню, видимый всем наблюдателям. */
+    private static void drawQiAbsorption(VertexConsumer out, Matrix4f matrix, Player player, long now) {
+        boolean mainHand = player.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND;
+        boolean rightArm = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == mainHand;
+        float side = rightArm ? 0.34F : -0.34F;
+        float yaw = (float) Math.toRadians(player.getYRot());
+        float forwardX = (float) -Math.sin(yaw), forwardZ = (float) Math.cos(yaw);
+        float handX = forwardX * 0.34F + (float) Math.cos(yaw) * side;
+        float handZ = forwardZ * 0.34F - (float) Math.sin(yaw) * side;
+        float handY = player.getBbHeight() * 0.68F;
+        float coreY = player.getBbHeight() * 0.52F;
+        float pulse = (float) (now % 1200L) / 1200.0F;
+
+        for (int strand = 0; strand < 3; strand++) {
+            float previousX = handX, previousY = handY, previousZ = handZ;
+            for (int i = 1; i <= 28; i++) {
+                float t = i / 28.0F;
+                float angle = t * 9.0F + pulse * (float) (Math.PI * 2.0) + strand * 2.094F;
+                float envelope = (float) Math.sin(t * Math.PI);
+                float x = handX * (1.0F - t) + (float) Math.cos(angle) * 0.10F * envelope;
+                float y = handY + (coreY - handY) * t + (float) Math.sin(angle) * 0.10F * envelope;
+                float z = handZ * (1.0F - t) + (float) Math.sin(angle) * 0.10F * envelope;
+                line(out, matrix, previousX, previousY, previousZ, x, y, z,
+                        0.48F, 0.88F, 1.0F, (int) (185.0F * envelope + 35.0F));
+                previousX = x; previousY = y; previousZ = z;
+            }
+        }
+
+        float orbit = pulse * (float) (Math.PI * 2.0);
+        drawRing(out, matrix, 0.20F, coreY, 32, 0.55F, 0.92F, 1.0F, 190, orbit);
+        for (int i = 0; i < 4; i++) {
+            float a = orbit + i * (float) (Math.PI / 2.0);
+            float x = (float) Math.cos(a) * 0.25F;
+            float z = (float) Math.sin(a) * 0.25F;
+            drawRune(out, matrix, x, coreY + 0.03F, z, a, 0.09F,
+                    0.72F, 0.95F, 1.0F, 175);
         }
     }
 
