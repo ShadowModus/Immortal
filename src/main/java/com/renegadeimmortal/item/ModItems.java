@@ -23,6 +23,19 @@ public final class ModItems {
             "superior_healing_pill",
             () -> new CultivationHealingPillItem(50, new Item.Properties()));
 
+    public static final RegistryObject<Item> LOW_GRADE_SPIRIT_STONE = ITEMS.register(
+            "low_grade_spirit_stone",
+            () -> new SpiritStoneItem(500, 5, new Item.Properties()));
+    public static final RegistryObject<Item> MID_GRADE_SPIRIT_STONE = ITEMS.register(
+            "mid_grade_spirit_stone",
+            () -> new SpiritStoneItem(1_500, 15, new Item.Properties()));
+    public static final RegistryObject<Item> HIGH_GRADE_SPIRIT_STONE = ITEMS.register(
+            "high_grade_spirit_stone",
+            () -> new SpiritStoneItem(4_500, 30, new Item.Properties()));
+    public static final RegistryObject<Item> SUPREME_SPIRIT_STONE = ITEMS.register(
+            "supreme_spirit_stone",
+            () -> new SpiritStoneItem(12_000, 60, new Item.Properties()));
+
     private ModItems() {
     }
 
@@ -36,6 +49,10 @@ public final class ModItems {
             event.accept(LESSER_HEALING_PILL);
             event.accept(HEALING_PILL);
             event.accept(SUPERIOR_HEALING_PILL);
+            event.accept(LOW_GRADE_SPIRIT_STONE);
+            event.accept(MID_GRADE_SPIRIT_STONE);
+            event.accept(HIGH_GRADE_SPIRIT_STONE);
+            event.accept(SUPREME_SPIRIT_STONE);
         }
     }
 }
