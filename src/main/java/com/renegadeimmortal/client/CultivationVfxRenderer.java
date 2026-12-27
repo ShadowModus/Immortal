@@ -3,7 +3,6 @@ package com.renegadeimmortal.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
@@ -56,7 +55,6 @@ public final class CultivationVfxRenderer {
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.disableTexture();
         RenderSystem.depthMask(false);
         VertexConsumer consumer = buffers.getBuffer(lines);
 
@@ -86,7 +84,6 @@ public final class CultivationVfxRenderer {
 
         buffers.endBatch(lines);
         RenderSystem.depthMask(true);
-        RenderSystem.enableTexture();
         RenderSystem.disableBlend();
     }
 
@@ -179,10 +176,14 @@ public final class CultivationVfxRenderer {
         }
     }
 
+    private static int channel(float value) {
+        return Math.max(0, Math.min(255, Math.round(value * 255.0F)));
+    }
+
     private static void line(VertexConsumer out, Matrix4f matrix,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float r, float g, float b, int alpha) {
-        out.vertex(matrix, x0, y0, z0).color(r, g, b, alpha).endVertex();
-        out.vertex(matrix, x1, y1, z1).color(r, g, b, alpha).endVertex();
+        out.vertex(matrix, x0, y0, z0).color(channel(r), channel(g), channel(b), alpha).endVertex();
+        out.vertex(matrix, x1, y1, z1).color(channel(r), channel(g), channel(b), alpha).endVertex();
     }
 }
