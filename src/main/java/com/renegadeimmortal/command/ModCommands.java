@@ -27,6 +27,11 @@ public final class ModCommands {
                                 .executes(context -> toggleMeditation(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("breakthrough")
                                 .executes(context -> breakthrough(context.getSource().getPlayerOrException())))
+                        .then(Commands.literal("testbreakthrough")
+                                .requires(source -> source.hasPermission(2))
+                                .then(Commands.literal("foundation")
+                                        .executes(context -> testFoundationBreakthrough(
+                                                context.getSource().getPlayerOrException()))))
                         .then(Commands.literal("meridians")
                                 .executes(context -> showMeridians(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("cleanse")
@@ -93,6 +98,23 @@ public final class ModCommands {
         return Command.SINGLE_SUCCESS;
     }
 
+
+    /** Developer-only visual test: forces the Qi Condensation -> Foundation Establishment transition. */
+    private static int testFoundationBreakthrough(ServerPlayer player) {
+        BreakthroughResult result = PlayerCultivationData.forceFoundationBreakthroughForTesting(player);
+        if (result == BreakthroughResult.SUCCESS) {
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(Component.literal(
+                    "§dТестовый прорыв выполнен: §e" + PlayerCultivationData.getStage(player)
+                            + "§d. Условия и расход Ци пропущены; проигрывается полный эффект перехода."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (result == BreakthroughResult.BREAKTHROUGH_IN_PROGRESS) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        return 0;
+    }
 
     private static int showMeridians(ServerPlayer player) {
         player.sendSystemMessage(Component.literal("§6Состояние меридианов§r | Эффективность циркуляции Ци: §b"
