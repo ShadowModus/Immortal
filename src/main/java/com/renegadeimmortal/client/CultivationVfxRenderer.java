@@ -122,9 +122,12 @@ public final class CultivationVfxRenderer {
         float fade = Math.min(1.0F, Math.min(progress * 3.5F, (1.0F - progress) * 3.5F)) * phaseAlpha;
         int alpha = Math.max(0, Math.min(230, (int) (fade * (foundation ? 220 : 105 + stage * 5))));
 
-        float r = foundation ? 0.25F : 0.25F + stage * 0.025F;
-        float g = foundation ? 0.88F : 0.68F + stage * 0.012F;
-        float b = foundation ? 1.0F : 0.98F - stage * 0.025F;
+        // Палитра в духе «Противостояния святого»: холодная Ци,
+        // глубокий сине-фиолетовый оттенок и сдержанное золото печатей.
+        // Микростадии растут постепенно; переход сферы получает отдельный образ.
+        float r = foundation ? 0.58F : 0.18F + stage * 0.018F;
+        float g = foundation ? 0.76F : 0.48F + stage * 0.020F;
+        float b = foundation ? 1.0F : 0.82F + stage * 0.010F;
 
         int rings = foundation ? 4 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
         float maxRadius = (foundation ? 3.35F : 0.8F + stage * 0.105F) * phaseScale;
@@ -156,12 +159,18 @@ public final class CultivationVfxRenderer {
         }
 
         // Три близкие винтовые ленты создают ощущение объёмного потока Ци.
-        int ribbonCount = foundation ? 5 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
+        int ribbonCount = foundation ? 4 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
         for (int ribbon = 0; ribbon < ribbonCount; ribbon++) {
-            drawEnergyRibbon(out, matrix, radius * (1.08F + ribbon * 0.075F),
-                    height * (0.88F + ribbon * 0.035F), 96,
-                    progress * (foundation ? 4.2F : 3.1F) + ribbon * 1.35F,
-                    r, g, b, (int) (alpha * (0.52F - ribbon * 0.055F)));
+            float ribbonPhase = progress * (foundation ? 4.8F : 3.1F) + ribbon * 1.57F;
+            float ribbonRadius = radius * (1.08F + ribbon * 0.095F);
+            float ribbonHeight = height * (0.90F + ribbon * 0.045F);
+            // У перехода сферы внешние ленты получают серебристо-золотой отблеск.
+            float ribbonR = foundation && ribbon == 3 ? 0.92F : r;
+            float ribbonG = foundation && ribbon == 3 ? 0.82F : g;
+            float ribbonB = foundation && ribbon == 3 ? 0.58F : b;
+            drawEnergyRibbon(out, matrix, ribbonRadius, ribbonHeight, 88,
+                    ribbonPhase, ribbonR, ribbonG, ribbonB,
+                    (int) (alpha * (0.62F - ribbon * 0.075F)));
         }
 
         // Рунические знаки проявляются на внешнем кольце на более высоких ступенях.
@@ -375,9 +384,9 @@ public final class CultivationVfxRenderer {
         Vector3f second = new Vector3f(direction).cross(first).normalize();
         int core = Math.min(255, alpha);
         // Две скрещённые полосы видны с любого ракурса; третья, широкая и бледная, даёт свечение.
-        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.009F, r, g, b, core);
-        strip(out, matrix, x0, y0, z0, x1, y1, z1, second, 0.009F, r, g, b, core);
-        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.032F, r, g, b, core / 5);
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.014F, r, g, b, core);
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, second, 0.014F, r, g, b, core);
+        strip(out, matrix, x0, y0, z0, x1, y1, z1, first, 0.050F, r, g, b, core / 5);
     }
 
     private static void strip(VertexConsumer out, Matrix4f matrix,
