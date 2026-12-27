@@ -26,22 +26,23 @@ import java.util.concurrent.ConcurrentHashMap;
 @Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class CultivationVfxRenderer {
     private static final Map<Integer, Effect> ACTIVE = new ConcurrentHashMap<>();
-    private static final long MICRO_DURATION_MS = 2100L;
-    private static final long FOUNDATION_DURATION_MS = 3400L;
+    private static final long MICRO_DURATION_MS = 7000L;
+    private static final long FOUNDATION_DURATION_MS = 9500L;
+    private static final long FAILURE_DURATION_MS = 4500L;
     private static final float[][] RUNE_STROKE = {
             {-0.45F, -0.5F}, {-0.12F, 0.45F}, {0.12F, -0.08F},
             {0.42F, 0.5F}, {0.38F, -0.5F}, {-0.38F, 0.5F}
     };
 
-    private record Effect(long startedAt, int stage, boolean foundation) {
+    private record Effect(long startedAt, int stage, boolean foundation, boolean success) {
     }
 
     private CultivationVfxRenderer() {
     }
 
-    public static void start(int entityId, int stage, boolean foundation) {
+    public static void start(int entityId, int stage, boolean foundation, boolean success) {
         ACTIVE.put(entityId, new Effect(System.currentTimeMillis(),
-                Math.max(1, Math.min(15, stage)), foundation));
+                Math.max(1, Math.min(15, stage)), foundation, success));
     }
 
     @SubscribeEvent
@@ -63,7 +64,8 @@ public final class CultivationVfxRenderer {
 
         for (var entry : ACTIVE.entrySet()) {
             Effect effect = entry.getValue();
-            long duration = effect.foundation() ? FOUNDATION_DURATION_MS : MICRO_DURATION_MS;
+            long duration = !effect.success() ? FAILURE_DURATION_MS
+                    : effect.foundation() ? FOUNDATION_DURATION_MS : MICRO_DURATION_MS;
             float progress = (now - effect.startedAt()) / (float) duration;
             if (progress >= 1.0F) {
                 ACTIVE.remove(entry.getKey(), effect);
@@ -83,7 +85,8 @@ public final class CultivationVfxRenderer {
             pose.pushPose();
             pose.translate(x, y, z);
             Matrix4f matrix = pose.last().pose();
-            drawEffect(consumer, matrix, effect, progress);
+            if (effect.success()) drawEffect(consumer, matrix, effect, progress);
+            else drawFailureEffect(consumer, matrix, effect, progress);
             pose.popPose();
         }
 
@@ -107,8 +110,16 @@ public final class CultivationVfxRenderer {
     private static void drawEffect(VertexConsumer out, Matrix4f matrix, Effect effect, float progress) {
         boolean foundation = effect.foundation();
         int stage = effect.stage();
-        float strength = foundation ? 1.0F : 0.25F + stage / 20.0F;
-        float fade = Math.min(1.0F, Math.min(progress * 5.0F, (1.0F - progress) * 2.2F));
+        // Фаза 1: мягкая подготовка (0–2 с), фаза 2: раскрытие прорыва (2–5 с),
+        // фаза 3: спокойное рассеивание (5–7 с; для перехода сферы шкала длиннее).
+        float preparation = Math.min(1.0F, progress / 0.2857F);
+        float burst = Math.max(0.0F, Math.min(1.0F, (progress - 0.2857F) / 0.4286F));
+        float settling = Math.max(0.0F, Math.min(1.0F, (progress - 0.7143F) / 0.2857F));
+        float phaseScale = progress < 0.2857F ? 0.42F + preparation * 0.58F
+                : progress < 0.7143F ? 1.0F + burst * 0.35F : 1.35F - settling * 0.25F;
+        float phaseAlpha = progress < 0.2857F ? 0.28F + preparation * 0.52F
+                : progress < 0.7143F ? 0.80F + burst * 0.20F : 1.0F - settling * 0.72F;
+        float fade = Math.min(1.0F, Math.min(progress * 3.5F, (1.0F - progress) * 3.5F)) * phaseAlpha;
         int alpha = Math.max(0, Math.min(230, (int) (fade * (foundation ? 220 : 105 + stage * 5))));
 
         float r = foundation ? 0.25F : 0.25F + stage * 0.025F;
@@ -116,7 +127,7 @@ public final class CultivationVfxRenderer {
         float b = foundation ? 1.0F : 0.98F - stage * 0.025F;
 
         int rings = foundation ? 4 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
-        float maxRadius = foundation ? 3.35F : 0.8F + stage * 0.105F;
+        float maxRadius = (foundation ? 3.35F : 0.8F + stage * 0.105F) * phaseScale;
         float ringHeight = foundation ? 0.18F : 0.08F;
 
         // Кольца раскрываются от ног вверх и наружу, каждое со своим радиусом.
@@ -136,8 +147,8 @@ public final class CultivationVfxRenderer {
 
         // Двойная/многопоточная спираль вокруг тела.
         int strands = foundation ? 4 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
-        float height = foundation ? 3.3F : 1.25F + stage * 0.105F;
-        float radius = foundation ? 1.05F : 0.38F + stage * 0.035F;
+        float height = (foundation ? 3.3F : 1.25F + stage * 0.105F) * phaseScale;
+        float radius = (foundation ? 1.05F : 0.38F + stage * 0.035F) * phaseScale;
         for (int strand = 0; strand < strands; strand++) {
             drawSpiral(out, matrix, radius, height, 150,
                     progress * (foundation ? 5.5F : 4.0F) + strand * (float) (Math.PI * 2.0 / strands),
@@ -187,6 +198,22 @@ public final class CultivationVfxRenderer {
                 0.48F + (foundation ? 0.18F : stage * 0.008F),
                 foundation ? 1.0F : 0.55F, foundation ? 0.82F : 0.94F,
                 alpha, progress);
+    }
+
+    /** Неудачный прорыв: красные кольца схлопываются, а потоки Ци опускаются к земле. */
+    private static void drawFailureEffect(VertexConsumer out, Matrix4f matrix, Effect effect, float progress) {
+        float fade = Math.max(0.0F, 1.0F - progress);
+        int alpha = (int) (205.0F * fade);
+        float radius = 0.18F + 2.0F * (1.0F - progress);
+        for (int ring = 0; ring < 3; ring++) {
+            drawRing(out, matrix, radius * (1.0F + ring * 0.16F),
+                    0.16F + ring * 0.10F, 72, 1.0F, 0.18F, 0.10F,
+                    alpha / (ring + 1), progress * 0.8F + ring * 0.3F);
+        }
+        drawSpiral(out, matrix, 0.72F * fade + 0.05F, -0.9F, 96,
+                progress * 5.0F, 1.0F, 0.24F, 0.08F, alpha, 0.8F);
+        drawDantianCore(out, matrix, 0.38F * fade + 0.02F, 0.52F,
+                1.0F, 0.2F, alpha, progress);
     }
 
     private static void drawRing(VertexConsumer out, Matrix4f matrix, float radius, float y,
