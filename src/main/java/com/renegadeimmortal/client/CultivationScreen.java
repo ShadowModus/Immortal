@@ -59,7 +59,6 @@ public final class CultivationScreen extends InkScreen {
         g.pose().popPose();
 
         image(g, BEAD_EMPTY, BEAD_X - 48, BEAD_Y - 48, 96, 96);
-        // Сам шар занимает 8..88 из 96 пикселей: заполняем его снизу вверх.
         if (fill > 0.0D) {
             int level = (int) Math.round(80 * fill);
             int cut = fill >= 1.0D ? 0 : 88 - level;
@@ -92,7 +91,6 @@ public final class CultivationScreen extends InkScreen {
         text(g, "СТУПЕНЬ", 84, 61, 116, GOLD, true);
         text(g, ClientCultivationData.getStage(), 84, 80, 116, PAPER, true);
         text(g, "Ступень " + level + " из " + ClientCultivationData.getMaxLevel(), 84, 93, 116, JADE, true);
-        // Пятнадцать звёзд — по одной на уровень Сгущения Ци.
         for (int i = 0; i < 15; i++) {
             int x = 44 + (i % 5) * 20;
             int y = 122 + (i / 5) * 24;
@@ -101,6 +99,7 @@ public final class CultivationScreen extends InkScreen {
         }
         text(g, "Поток Ци", 84, 192, 116, MUTED, true);
         text(g, ClientMeridianData.getFlowEfficiency() + "%", 84, 206, 116, PAPER, true);
+        text(g, "Эффекты культивации  ›", 84, 226, 150, GOLD, true);
     }
 
     private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full) {
@@ -126,6 +125,10 @@ public final class CultivationScreen extends InkScreen {
 
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
+        if (inside(mouseX, mouseY, 20, 216, 128, 22)) {
+            minecraft.setScreen(new CultivationEffectsScreen());
+            return true;
+        }
         if (inside(mouseX, mouseY, BUTTON_X[0], BUTTON_Y, BUTTON_W, BUTTON_H)) {
             NetworkHandler.sendToServer(new ToggleMeditationPacket());
             return true;
