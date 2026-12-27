@@ -35,6 +35,10 @@ public record BreakthroughPacket() {
                         "§cДля прорыва необходимо полностью накопить Ци."));
                 case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "§eОснова ещё не готова. Медитируйте при полном запасе Ци: требуется не менее 25% подготовки."));
+                case BREAKTHROUGH_IN_PROGRESS -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "§bСтабилизируйте Ци и дождитесь завершения процесса прорыва."));
+                case INSUFFICIENT_MERIDIAN_QUALITY -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "§cМеридианы или состояние тела пока не готовы к переходу в Создание основы."));
             }
             NetworkHandler.sync(player);
         });
