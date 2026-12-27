@@ -29,10 +29,17 @@ public final class NetworkHandler {
                 BreakthroughPacket::encode, BreakthroughPacket::decode, BreakthroughPacket::handle);
         CHANNEL.registerMessage(packetId++, CleanseMeridiansPacket.class,
                 CleanseMeridiansPacket::encode, CleanseMeridiansPacket::decode, CleanseMeridiansPacket::handle);
+        CHANNEL.registerMessage(packetId++, BreakthroughVfxPacket.class,
+                BreakthroughVfxPacket::encode, BreakthroughVfxPacket::decode, BreakthroughVfxPacket::handle);
     }
 
     public static void sync(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), SyncCultivationPacket.from(player));
+    }
+
+    public static void broadcastBreakthroughVfx(ServerPlayer player, int stage, boolean foundationTransition) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                BreakthroughVfxPacket.forPlayer(player, stage, foundationTransition));
     }
 
     public static void sendToServer(ToggleMeditationPacket packet) {
