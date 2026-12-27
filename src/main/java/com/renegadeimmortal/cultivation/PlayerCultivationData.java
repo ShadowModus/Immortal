@@ -82,12 +82,41 @@ public final class PlayerCultivationData {
         return getData(player).getBoolean(MEDITATING_KEY);
     }
 
-    public static boolean toggleMeditation(Player player) {
+    /** Meditation can only begin while the cultivator is alive, grounded and undisturbed. */
+    public static boolean canStartMeditation(Player player) {
+        return player.isAlive()
+                && !player.isSpectator()
+                && !player.isPassenger()
+                && !player.isSleeping()
+                && !player.isSprinting()
+                && player.onGround()
+                && !player.isInWater()
+                && !player.isInLava();
+    }
+
+    /** Moving, falling, entering danger or taking damage interrupts focused meditation. */
+    public static boolean canContinueMeditation(Player player) {
+        if (!canStartMeditation(player)) return false;
+        net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
+        return velocity.horizontalDistanceSqr() <= 0.0025D && Math.abs(velocity.y) <= 0.02D;
+    }
+
+    public static void stopMeditation(Player player) {
         CompoundTag data = getData(player);
-        boolean next = !data.getBoolean(MEDITATING_KEY);
-        data.putBoolean(MEDITATING_KEY, next);
+        data.putBoolean(MEDITATING_KEY, false);
         data.putInt(MEDITATION_TICKS_KEY, 0);
-        return next;
+    }
+
+    public static boolean toggleMeditation(Player player) {
+        if (isMeditating(player)) {
+            stopMeditation(player);
+            return false;
+        }
+        if (!canStartMeditation(player)) return false;
+        CompoundTag data = getData(player);
+        data.putBoolean(MEDITATING_KEY, true);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        return true;
     }
 
     public static int getCultivationInjury(Player player) {
@@ -206,6 +235,6 @@ public final class PlayerCultivationData {
         int flow = MeridianData.getFlowEfficiencyPercent(player);
         int injuryPenalty = getCultivationInjury(player);
         long adjusted = baseGain * flow * (100 - injuryPenalty) / 10000L;
-        return Math.max(1L, adjusted);
+        return Math.max(0L, adjusted);
     }
 }

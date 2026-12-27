@@ -57,6 +57,12 @@ public final class ModCommands {
     }
 
     private static int toggleMeditation(ServerPlayer player) {
+        if (!PlayerCultivationData.isMeditating(player)
+                && !PlayerCultivationData.canStartMeditation(player)) {
+            player.sendSystemMessage(Component.literal(
+                    "§eСейчас нельзя начать медитацию. Остановитесь на безопасном месте."));
+            return 0;
+        }
         boolean meditating = PlayerCultivationData.toggleMeditation(player);
         NetworkHandler.sync(player);
         player.sendSystemMessage(Component.literal(meditating
