@@ -269,17 +269,18 @@ public final class PlayerCultivationData {
         int injury = getCultivationInjury(player);
         int preparation = getBreakthroughPreparation(player);
 
-        // Low preparation is intentionally risky; full preparation gives a strong but not guaranteed chance.
-        // At level 0 with healthy meridians and no injury: 25% preparation = 46.15%, 100% = 87.4%.
-        double successChance = 27.0D - level * 1.35D
-                + (meridianHealth - 70) * 0.18D
-                - injury * 0.30D + preparation * 0.55D;
-        if (enteringFoundation) successChance = Math.min(90.0D, successChance + 5.0D);
+        // Perfect preparation, full meridian flow and no cultivation injury give a 98% chance.
+        // Preparation, meridian damage/blockages and cultivation injury lower the chance independently.
+        double successChance = 98.0D
+                - (MAX_BREAKTHROUGH_PREPARATION - preparation) * 0.35D
+                - (100 - meridianHealth) * 0.25D
+                - injury * 0.50D;
         successChance = Math.max(20.0D, Math.min(98.0D, successChance));
 
         CompoundTag data = getData(player);
         data.putBoolean(MEDITATING_KEY, false);
         data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
 
         if (player.getRandom().nextDouble() < successChance / 100.0D) {
             data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
