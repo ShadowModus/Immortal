@@ -5,9 +5,6 @@ import net.minecraft.network.chat.Component;
 
 /** Displays active cultivation bonuses and the next realm-stage improvement. */
 public final class CultivationEffectsScreen extends InkScreen {
-    private static final int LEFT_X = 126;
-    private static final int RIGHT_X = 354;
-
     public CultivationEffectsScreen() {
         super(Component.literal("Эффекты культивации"));
     }
@@ -19,31 +16,29 @@ public final class CultivationEffectsScreen extends InkScreen {
         text(g, "ЭФФЕКТЫ КУЛЬТИВАЦИИ", 240, 24, 300, GOLD, true);
         text(g, ClientCultivationData.getStage(), 240, 43, 300, PAPER, true);
 
-        // The two ink-scroll columns deliberately separate active effects from the next step.
-        text(g, "ТЕКУЩИЕ ЭФФЕКТЫ", LEFT_X, 78, 190, GOLD, true);
-        text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", RIGHT_X, 78, 190, GOLD, true);
+        text(g, "ТЕКУЩИЕ ЭФФЕКТЫ", 120, 78, 190, GOLD, true);
+        text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", 360, 78, 190, GOLD, true);
         drawScrollRule(g, 32, 91, 220);
         drawScrollRule(g, 260, 91, 220);
 
         int realm = ClientCultivationData.getMaxLevel() == 3 ? 1 : 0;
         int level = ClientCultivationData.getLevel();
-        int currentDamage = damageBonus(realm, level);
-        int currentDefense = defenseBonus(realm, level);
 
-        text(g, "Урон", LEFT_X, 116, 170, PAPER, false);
-        text(g, signed(currentDamage) + "%", 220, 116, 70, JADE, true);
-        text(g, "Снижение получаемого урона", LEFT_X, 145, 190, PAPER, false);
-        text(g, signed(currentDefense) + "%", 220, 166, 70, JADE, true);
+        text(g, "Урон", 48, 119, 130, PAPER, false);
+        text(g, signed(damageBonus(realm, level)) + "%", 211, 119, 64, JADE, true);
+        text(g, "Снижение получаемого", 48, 148, 160, PAPER, false);
+        text(g, "урона", 48, 161, 130, PAPER, false);
+        text(g, signed(defenseBonus(realm, level)) + "%", 211, 161, 64, JADE, true);
 
-        text(g, "Бонусы действуют постоянно", LEFT_X, 198, 190, MUTED, true);
-        text(g, "пока персонаж находится", LEFT_X, 211, 190, MUTED, true);
-        text(g, "на этой ступени культивации.", LEFT_X, 224, 190, MUTED, true);
+        text(g, "Эти бонусы действуют", 120, 198, 190, MUTED, true);
+        text(g, "постоянно и зависят от", 120, 211, 190, MUTED, true);
+        text(g, "текущей ступени.", 120, 224, 190, MUTED, true);
 
         if (realm == 1 && level >= 3) {
-            text(g, "Предел текущей версии", RIGHT_X, 119, 190, PAPER, true);
-            text(g, "Дальнейшие ступени будут", RIGHT_X, 145, 190, MUTED, true);
-            text(g, "добавлены вместе с их", RIGHT_X, 158, 190, MUTED, true);
-            text(g, "механиками культивации.", RIGHT_X, 171, 190, MUTED, true);
+            text(g, "Предел текущей версии", 360, 119, 190, PAPER, true);
+            text(g, "Следующие ступени будут", 360, 148, 190, MUTED, true);
+            text(g, "добавлены вместе с их", 360, 161, 190, MUTED, true);
+            text(g, "механиками культивации.", 360, 174, 190, MUTED, true);
         } else {
             int nextRealm = realm;
             int nextLevel = level + 1;
@@ -51,12 +46,13 @@ public final class CultivationEffectsScreen extends InkScreen {
                 nextRealm = 1;
                 nextLevel = 1;
             }
-            text(g, nextStageName(nextRealm, nextLevel), RIGHT_X, 116, 190, PAPER, true);
-            text(g, "Урон", RIGHT_X - 72, 145, 150, PAPER, false);
-            text(g, signed(damageBonus(nextRealm, nextLevel)) + "%", 438, 145, 64, JADE, true);
-            text(g, "Снижение получаемого урона", RIGHT_X - 72, 174, 190, PAPER, false);
-            text(g, signed(defenseBonus(nextRealm, nextLevel)) + "%", 438, 195, 64, JADE, true);
-            text(g, "Бонусы после успешного прорыва", RIGHT_X, 224, 210, MUTED, true);
+            text(g, nextStageName(nextRealm, nextLevel), 360, 119, 190, PAPER, true);
+            text(g, "Урон", 288, 148, 120, PAPER, false);
+            text(g, signed(damageBonus(nextRealm, nextLevel)) + "%", 438, 148, 64, JADE, true);
+            text(g, "Снижение получаемого", 288, 174, 145, PAPER, false);
+            text(g, "урона", 288, 187, 120, PAPER, false);
+            text(g, signed(defenseBonus(nextRealm, nextLevel)) + "%", 438, 187, 64, JADE, true);
+            text(g, "После успешного прорыва", 360, 224, 210, MUTED, true);
         }
 
         button(g, 170, 244, 140, 26, "Назад", mouseX, mouseY, true);
