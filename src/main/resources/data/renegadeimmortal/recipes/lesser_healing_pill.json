@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:nether_wart" },
+    { "item": "minecraft:gold_nugget" },
+    { "item": "minecraft:glistering_melon_slice" }
+  ],
+  "result": {
+    "item": "renegadeimmortal:lesser_healing_pill",
+    "count": 2
+  }
+}

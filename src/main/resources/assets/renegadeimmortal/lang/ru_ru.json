@@ -15,5 +15,12 @@
   "button.renegadeimmortal.stop_meditation": "Завершить медитацию",
   "button.renegadeimmortal.breakthrough": "Совершить прорыв",
   "button.renegadeimmortal.cultivation_limit": "Предел Сгущения Ци достигнут",
-  "screen.renegadeimmortal.preparation": "Подготовка основы: %s / 100"
+  "screen.renegadeimmortal.preparation": "Подготовка основы: %s / 100",
+  "item.renegadeimmortal.lesser_healing_pill": "Малая пилюля исцеления",
+  "item.renegadeimmortal.healing_pill": "Пилюля исцеления",
+  "item.renegadeimmortal.superior_healing_pill": "Великая пилюля исцеления",
+  "item.renegadeimmortal.low_grade_spirit_stone": "Духовный камень низшего качества",
+  "item.renegadeimmortal.mid_grade_spirit_stone": "Духовный камень среднего качества",
+  "item.renegadeimmortal.high_grade_spirit_stone": "Духовный камень высокого качества",
+  "item.renegadeimmortal.supreme_spirit_stone": "Духовный камень высшего качества"
 }

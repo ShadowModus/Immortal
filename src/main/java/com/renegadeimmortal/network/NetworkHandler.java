@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RenegadeImmortal.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -27,6 +27,8 @@ public final class NetworkHandler {
                 ToggleMeditationPacket::encode, ToggleMeditationPacket::decode, ToggleMeditationPacket::handle);
         CHANNEL.registerMessage(packetId++, BreakthroughPacket.class,
                 BreakthroughPacket::encode, BreakthroughPacket::decode, BreakthroughPacket::handle);
+        CHANNEL.registerMessage(packetId++, CleanseMeridiansPacket.class,
+                CleanseMeridiansPacket::encode, CleanseMeridiansPacket::decode, CleanseMeridiansPacket::handle);
     }
 
     public static void sync(ServerPlayer player) {
@@ -38,6 +40,10 @@ public final class NetworkHandler {
     }
 
     public static void sendToServer(BreakthroughPacket packet) {
+        CHANNEL.sendToServer(packet);
+    }
+
+    public static void sendToServer(CleanseMeridiansPacket packet) {
         CHANNEL.sendToServer(packet);
     }
 }

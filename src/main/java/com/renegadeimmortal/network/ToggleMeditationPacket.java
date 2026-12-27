@@ -19,8 +19,17 @@ public record ToggleMeditationPacket() {
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
             if (player != null) {
-                com.renegadeimmortal.cultivation.PlayerCultivationData.toggleMeditation(player);
-                NetworkHandler.sync(player);
+                if (!com.renegadeimmortal.cultivation.PlayerCultivationData.isMeditating(player)
+                        && !com.renegadeimmortal.cultivation.PlayerCultivationData.canStartMeditation(player)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "§eСейчас нельзя начать медитацию. Остановитесь на безопасном месте."));
+                } else {
+                    boolean active = com.renegadeimmortal.cultivation.PlayerCultivationData.toggleMeditation(player);
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(active
+                            ? "§aВы погружаетесь в медитацию."
+                            : "§eВы завершили медитацию."));
+                    NetworkHandler.sync(player);
+                }
             }
         });
         context.setPacketHandled(true);

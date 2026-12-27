@@ -7,6 +7,7 @@ import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public final class PlayerCultivationEvents {
@@ -21,12 +22,40 @@ public final class PlayerCultivationEvents {
     }
 
     @SubscribeEvent
+    public void onPlayerHurt(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker
+                && event.getEntity() != attacker) {
+            event.setAmount((float) (event.getAmount() * PlayerCultivationData.getCombatDamageMultiplier(attacker)));
+        }
+        if (event.getEntity() instanceof ServerPlayer player) {
+            float reduction = PlayerCultivationData.getDamageReduction(player);
+            if (reduction > 0.0F) event.setAmount(event.getAmount() * (1.0F - reduction));
+        }
+        if (event.getEntity() instanceof ServerPlayer player
+                && PlayerCultivationData.isMeditating(player)) {
+            PlayerCultivationData.stopMeditation(player);
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§cПолученный урон прервал медитацию."));
+        }
+    }
+
+    @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (player.tickCount % 20 != 0 || !PlayerCultivationData.isMeditating(player)) return;
+        if (!PlayerCultivationData.isMeditating(player)) return;
+
+        if (!PlayerCultivationData.canContinueMeditation(player)) {
+            PlayerCultivationData.stopMeditation(player);
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§eМедитация прервана: для сосредоточения необходимо сохранять покой."));
+            return;
+        }
+        if (player.tickCount % 20 != 0) return;
 
         long qiGain = PlayerCultivationData.getMeditationQiGain(player, ModConfig.QI_PER_SECOND.get());
-        PlayerCultivationData.addQi(player, qiGain);
+        if (qiGain > 0L) PlayerCultivationData.addQi(player, qiGain);
 
         int meditationTicks = PlayerCultivationData.getMeditationTicks(player) + 20;
         PlayerCultivationData.setMeditationTicks(player, meditationTicks);
