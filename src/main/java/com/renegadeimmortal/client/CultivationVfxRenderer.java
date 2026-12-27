@@ -46,7 +46,7 @@ public final class CultivationVfxRenderer {
 
     @SubscribeEvent
     public static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ACTIVE.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
             ACTIVE.clear();
@@ -185,6 +185,13 @@ public final class CultivationVfxRenderer {
                         1.0F, 0.78F, 0.42F, (int) (alpha * 0.65F));
             }
         }
+
+        // Даньтянь получает отдельное трёхмерное ядро: три пересекающихся
+        // энергетических обруча пульсируют в центре тела, особенно заметно при прорыве.
+        drawDantianCore(out, matrix, foundation ? 0.48F : 0.16F + stage * 0.012F,
+                0.48F + (foundation ? 0.18F : stage * 0.008F),
+                foundation ? 1.0F : 0.55F, foundation ? 0.82F : 0.94F,
+                alpha, progress);
     }
 
     private static void drawRing(VertexConsumer out, Matrix4f matrix, float radius, float y,
@@ -221,6 +228,29 @@ public final class CultivationVfxRenderer {
         }
     }
 
+
+    /** Три пересекающихся эллипса формируют объёмное светящееся ядро даньтяня. */
+    private static void drawDantianCore(VertexConsumer out, Matrix4f matrix, float radius,
+                                        float y, float r, float g, int alpha, float progress) {
+        float pulse = 0.88F + 0.12F * (float) Math.sin(progress * Math.PI * 10.0F);
+        float size = radius * pulse;
+        for (int plane = 0; plane < 3; plane++) {
+            float px = 0.0F, py = 0.0F, pz = 0.0F;
+            for (int i = 0; i <= 40; i++) {
+                float angle = (float) (Math.PI * 2.0 * i / 40.0) + progress * 1.8F;
+                float a = (float) Math.cos(angle) * size;
+                float b = (float) Math.sin(angle) * size;
+                float x = plane == 0 ? a : plane == 1 ? 0.0F : a;
+                float yy = plane == 0 ? y + b : plane == 1 ? y + a : y + b * 0.55F;
+                float z = plane == 0 ? 0.0F : plane == 1 ? b : b * 0.84F;
+                if (i > 0) {
+                    line(out, matrix, px, py, pz, x, yy, z, r, g, 1.0F,
+                            (int) (alpha * 0.72F));
+                }
+                px = x; py = yy; pz = z;
+            }
+        }
+    }
 
     /** Лента строится из трёх близких винтовых линий с переменной яркостью. */
     private static void drawEnergyRibbon(VertexConsumer out, Matrix4f matrix, float radius,
