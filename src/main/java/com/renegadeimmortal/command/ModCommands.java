@@ -53,6 +53,7 @@ public final class ModCommands {
                         + "§r | Ци: §b" + PlayerCultivationData.getQi(player)
                         + " / " + PlayerCultivationData.getMaxQi(player)
                         + "§r | Подготовка основы: §6" + PlayerCultivationData.getBreakthroughPreparation(player) + "%"
+                        + "§r | Травма культивации: §c" + PlayerCultivationData.getCultivationInjury(player) + "%"
         ));
         return Command.SINGLE_SUCCESS;
     }
