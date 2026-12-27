@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.cultivation.MeridianData;
+import com.renegadeimmortal.cultivation.MeridianCleansing;
 import com.renegadeimmortal.cultivation.PlayerCultivationData.BreakthroughResult;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
@@ -50,13 +51,20 @@ public final class ModCommands {
         player.sendSystemMessage(Component.literal(
                 "§6Культивация§r | Стадия: §e" + PlayerCultivationData.getStage(player)
                         + "§r | Ци: §b" + PlayerCultivationData.getQi(player)
-                        + " / " + com.renegadeimmortal.config.ModConfig.MAX_QI.get()
+                        + " / " + PlayerCultivationData.getMaxQi(player)
                         + "§r | Подготовка основы: §6" + PlayerCultivationData.getBreakthroughPreparation(player) + "%"
+                        + "§r | Травма культивации: §c" + PlayerCultivationData.getCultivationInjury(player) + "%"
         ));
         return Command.SINGLE_SUCCESS;
     }
 
     private static int toggleMeditation(ServerPlayer player) {
+        if (!PlayerCultivationData.isMeditating(player)
+                && !PlayerCultivationData.canStartMeditation(player)) {
+            player.sendSystemMessage(Component.literal(
+                    "§eСейчас нельзя начать медитацию. Остановитесь на безопасном месте."));
+            return 0;
+        }
         boolean meditating = PlayerCultivationData.toggleMeditation(player);
         NetworkHandler.sync(player);
         player.sendSystemMessage(Component.literal(meditating
@@ -73,11 +81,13 @@ public final class ModCommands {
             case FAILURE -> player.sendSystemMessage(Component.literal(
                     "§cПрорыв не удался! Вы потеряли часть Ци, получили повреждение культивации и травмы меридианов."));
             case CULTIVATION_LIMIT -> player.sendSystemMessage(Component.literal(
-                    "§eДостигнут предел: 15-й уровень Сгущения Ци."));
+                    "§eДостигнут предел текущего этапа культивации. Дальнейшие ступени появятся в следующих этапах развития мода."));
+            case INSUFFICIENT_MERIDIAN_QUALITY -> player.sendSystemMessage(Component.literal(
+                    "§cОснова не выдержит переход. Требуется эффективность меридианов не ниже 70% и повреждение культивации не выше 25%."));
             case INSUFFICIENT_QI -> player.sendSystemMessage(Component.literal(
                     "§cДля прорыва необходимо накопить полный запас Ци."));
             case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(Component.literal(
-                    "§eОснова ещё не готова. Медитируйте при полном запасе Ци: требуется не менее 25% подготовки."));
+                    "§eОснова ещё не готова. Для обычного прорыва требуется 25%, для перехода к Созданию основы — 100%."));
         }
         NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
@@ -106,20 +116,7 @@ public final class ModCommands {
     }
 
     private static int cleanseMeridians(ServerPlayer player) {
-        final long qiCost = 100L;
-        final int cleansingPower = 10;
-        if (MeridianData.getAverageBlockage(player) <= 0) {
-            player.sendSystemMessage(Component.literal("§aЗакупорок в меридианах не обнаружено."));
-            return Command.SINGLE_SUCCESS;
-        }
-        if (!PlayerCultivationData.spendQi(player, qiCost)) {
-            player.sendSystemMessage(Component.literal("§cДля очищения меридианов требуется 100 Ци."));
-            return 0;
-        }
-        MeridianData.cleanseAllBlockages(player, cleansingPower);
-        NetworkHandler.sync(player);
-        player.sendSystemMessage(Component.literal("§aВы направили Ци по каналам и очистили закупорки на 10 пунктов. Потрачено: 100 Ци."));
-        return Command.SINGLE_SUCCESS;
+        return MeridianCleansing.cleanse(player) ? Command.SINGLE_SUCCESS : 0;
     }
 
     private static int giveQi(ServerPlayer source, ServerPlayer target, long amount) {

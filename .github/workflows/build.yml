@@ -2,7 +2,7 @@ name: Сборка мода
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "core/**", "ui/**", "integration/**", "vfx/**" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
