@@ -15,5 +15,8 @@
   "button.renegadeimmortal.stop_meditation": "Завершить медитацию",
   "button.renegadeimmortal.breakthrough": "Совершить прорыв",
   "button.renegadeimmortal.cultivation_limit": "Предел Сгущения Ци достигнут",
-  "screen.renegadeimmortal.preparation": "Подготовка основы: %s / 100"
+  "screen.renegadeimmortal.preparation": "Подготовка основы: %s / 100",
+  "item.renegadeimmortal.lesser_healing_pill": "Малая пилюля исцеления",
+  "item.renegadeimmortal.healing_pill": "Пилюля исцеления",
+  "item.renegadeimmortal.superior_healing_pill": "Великая пилюля исцеления"
 }
