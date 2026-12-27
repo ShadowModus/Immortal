@@ -1,110 +1,191 @@
 #!/usr/bin/env python3
-"""Пиксельные текстуры 32x32 для пилюль и духовных камней. Запуск: python3 tools/gen_items.py"""
+"""3D-модели и материалы для пилюль и духовных камней. Запуск: python3 tools/gen_items.py
+
+Каждая модель — набор кубоидов Minecraft. Материалы лежат на листе 32x32 из 16 плиток 8x8."""
 import json, math
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/renegadeimmortal/textures/item"
-N, FRAMES = 32, 12
+ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/renegadeimmortal"
+TEX, MODELS, MOD = ASSETS / "textures/item", ASSETS / "models/item", "renegadeimmortal"
+FRAMES = 12
 
-def rgba(c, a=255): return tuple(c) + (a,)
+# плитки листа
+RAMP = range(0, 5)          # 0..4 — от тени к свету
+VEIN, CORE, ROCK_D, ROCK, ROCK_L, DIM_D, DIM, DIM_L = range(5, 13)
 
-def outline(img, color):
-    src = img.copy(); s = src.load(); d = img.load()
-    for y in range(N):
-        for x in range(N):
-            if s[x, y][3] < 200 and any(0 <= x+i < N and 0 <= y+j < N and s[x+i, y+j][3] >= 200
-                                        for i, j in ((1,0), (-1,0), (0,1), (0,-1))):
-                d[x, y] = rgba(color)
+PALETTES = {
+    "lesser_healing_pill":    ([(18,84,66), (34,130,96), (66,182,128), (138,226,164), (218,255,224)], (206,240,150)),
+    "healing_pill":           ([(122,52,12), (182,92,18), (232,142,32), (255,196,76), (255,238,176)], (255,244,190)),
+    "superior_healing_pill":  ([(82,8,30), (134,14,40), (190,30,48), (238,84,66), (255,190,150)], (255,206,92)),
+    "low_grade_spirit_stone":     ([(70,108,120), (110,154,164), (150,192,198), (192,226,226), (236,252,250)], (255,255,255)),
+    "mid_grade_spirit_stone":     ([(20,52,128), (34,92,184), (56,140,228), (120,196,255), (218,244,255)], (200,240,255)),
+    "high_grade_spirit_stone":    ([(54,22,112), (90,40,164), (134,68,212), (188,126,250), (236,210,255)], (250,225,255)),
+    "supreme_spirit_stone":       ([(148,80,14), (204,128,24), (244,184,48), (255,224,110), (255,250,214)], (255,255,240)),
+}
 
-def sparkle(img, x, y, color, size):
-    p = img.load()
-    for i in range(-size, size+1):
-        for px, py in ((x+i, y), (x, y+i)):
-            if 0 <= px < N and 0 <= py < N:
-                p[px, py] = rgba((255, 255, 255) if i == 0 else color, 255 - abs(i)*70)
+def mix(a, b, k): return tuple(round(a[i] + (b[i]-a[i])*k) for i in range(3))
 
-def pill(ramp, vein, veins, sparks, aura=None, phase=None):
-    """Даньяо: лакированный шарик с золотыми «узорами пилюли» (丹纹)."""
-    img = Image.new("RGBA", (N, N)); p = img.load()
-    cx, cy, r = 15.5, 16.5, 10.5
-    for y in range(N):
-        for x in range(N):
-            dx, dy = (x-cx)/r, (y-cy)/r; q = dx*dx + dy*dy
-            if q > 1: continue
-            light = -dx*.55 - dy*.65 + math.sqrt(1-q)*.55
-            i = 0 if light < -.05 else 1 if light < .28 else 2 if light < .62 else 3 if light < .9 else 4
-            if q > .72 and dx + dy > .55: i = 1          # отсвет снизу
-            p[x, y] = rgba(ramp[i])
-    for k in range(veins):                               # изогнутые дуги-узоры
-        off = (k - (veins-1)/2) * 5.2
-        for t in range(-40, 41):
-            u = t/40*9
-            x, y = round(cx + u), round(cy + off + 2.6*math.sin(u/3.1 + k*1.7) - u*.25)
-            if 0 <= x < N and 0 <= y < N and (x-cx)**2 + (y-cy)**2 < (r-1.3)**2: p[x, y] = rgba(vein)
-    for x, y in ((11, 11), (12, 11), (11, 12), (13, 10)): p[x, y] = (255, 255, 255, 255)
-    outline(img, tuple(v//3 for v in ramp[0]))
-    if aura:                                             # ци вокруг пилюли
-        for i in range(36):
-            a = math.tau*i/36 + (0 if phase is None else math.tau*phase/3)
-            if i % 12 < 6:
-                x, y = round(cx + 13.6*math.cos(a)), round(cy + 13.6*math.sin(a))
-                if 0 <= x < N and 0 <= y < N: p[x, y] = rgba(aura, 90 + (i % 12)*32)
-    for j, (x, y) in enumerate(sparks):
-        size = 2 if phase is None else (0, 1, 2, 1)[int(phase*4 + j) % 4]
-        sparkle(img, x, y, ramp[4], size)
+def sheet(name, phase=0.0):
+    ramp, vein = PALETTES[name]
+    pulse = .5 + .5*math.sin(math.tau*phase)
+    rock = (92,34,44) if name == "supreme_spirit_stone" else (70,66,82)
+    dim = [mix(c, (72,72,80), .78) for c in (ramp[0], ramp[2], ramp[3])]
+    colors = ramp + [mix(vein, (255,255,255), pulse*.6), mix(ramp[4], (255,255,255), .3 + pulse*.7),
+                     mix(rock, (0,0,0), .35), rock, mix(rock, (255,255,255), .22)] + dim
+    img = Image.new("RGBA", (32, 32)); p = img.load()
+    for i, c in enumerate(colors):
+        for y in range(8):
+            for x in range(8):
+                k = (3.5 - y)/28                               # лёгкий вертикальный перелив
+                col = mix(c, (255,255,255), k) if k > 0 else mix(c, (0,0,0), -k)
+                if i < 5 or i >= 10:
+                    if i >= 10 and x + y in (5, 6): col = mix(col, (255,255,255), .16)   # косой блик грани
+                    if i >= 10 and (x == 0 or y == 7): col = mix(col, (0,0,0), .08)
+                p[i % 4*8 + x, i//4*8 + y] = col + (255,)
     return img
 
-def crystal(d, base, top, width, ramp):
-    """Гранёный кристалл: светлая, средняя и тёмная грани."""
-    (bx, by), (tx, ty) = base, top
-    ax, ay = tx-bx, ty-by; length = math.hypot(ax, ay); nx, ny = -ay/length*width, ax/length*width
-    if nx > 0: nx, ny = -nx, -ny                          # nx смотрит влево, к свету
-    at = lambda t, k: (round(bx + ax*t + nx*k), round(by + ay*t + ny*k))
-    d.polygon([at(0, .6), at(.72, 1), at(1, 0), at(.72, -1), at(0, -.6)], fill=rgba(ramp[1]))
-    d.polygon([at(0, .6), at(.72, 1), at(1, 0), at(.7, .2), at(0, .15)], fill=rgba(ramp[3]))
-    d.polygon([at(0, -.6), at(.72, -1), at(1, 0), at(.7, -.35), at(0, -.3)], fill=rgba(ramp[0]))
-    d.polygon([at(.72, 1), at(1, 0), at(.7, .2)], fill=rgba(ramp[4]))
-    d.line([at(.08, .15), at(.68, .2)], fill=rgba(ramp[4]))
+def uv(tile):
+    x, y = tile % 4*4, tile//4*4
+    return [x+.25, y+.25, x+3.75, y+3.75]
 
-def stone(ramp, shards, sparks, rock=(70, 66, 82), phase=None):
-    img = Image.new("RGBA", (N, N)); d = ImageDraw.Draw(img)
-    for base, top, w in shards: crystal(d, base, top, w, ramp)
-    d.polygon([(6, 28), (8, 24), (13, 26), (18, 23), (24, 25), (26, 28), (21, 30), (11, 30)], fill=rgba(rock))
-    d.line([(8, 24), (13, 26), (18, 23), (24, 25)], fill=rgba(tuple(min(255, v+45) for v in rock)))
-    outline(img, tuple(v//3 for v in ramp[0]))
-    for j, (x, y) in enumerate(sparks):
-        size = 1 if phase is None else (0, 1, 2, 1)[int(phase*4 + j) % 4]
-        sparkle(img, x, y, ramp[3], size)
-    return img
+def box(a, b, tiles, rot=None, glow=False):
+    """tiles: одна плитка или словарь грань->плитка."""
+    if not isinstance(tiles, dict):
+        tiles = {f: tiles for f in ("north","south","east","west","up","down")}
+    e = {"from": [round(v,3) for v in a], "to": [round(v,3) for v in b],
+         "faces": {f: {"uv": uv(t), "texture": "#all"} for f, t in tiles.items()}}
+    if rot: e["rotation"] = {"origin": list(rot[0]), "axis": rot[1], "angle": rot[2]}
+    if glow: e["forge_data"] = {"block_light": 15, "sky_light": 15}
+    return e
 
-def save(name, frames):
-    sheet = Image.new("RGBA", (N, N*len(frames)))
-    for i, f in enumerate(frames): sheet.paste(f, (0, i*N))
-    sheet.save(OUT / f"{name}.png")
-    if len(frames) > 1:
-        (OUT / f"{name}.png.mcmeta").write_text(json.dumps({"animation": {"frametime": 3}}) + "\n")
+# ---------- пилюли: воксельный шар с «узорами пилюли» ----------
+DIRS = {"east":(1,0,0), "west":(-1,0,0), "up":(0,1,0), "down":(0,-1,0), "south":(0,0,1), "north":(0,0,-1)}
 
-JADE  = [(18, 84, 66), (34, 130, 96), (66, 182, 128), (138, 226, 164), (218, 255, 224)]
-AMBER = [(122, 52, 12), (182, 92, 18), (232, 142, 32), (255, 196, 76), (255, 238, 176)]
-CRIM  = [(82, 8, 30), (134, 14, 40), (190, 30, 48), (238, 84, 66), (255, 190, 150)]
-PALE  = [(70, 108, 120), (110, 154, 164), (150, 192, 198), (192, 226, 226), (236, 252, 250)]
-AZURE = [(20, 52, 128), (34, 92, 184), (56, 140, 228), (120, 196, 255), (218, 244, 255)]
-VIOL  = [(54, 22, 112), (90, 40, 164), (134, 68, 212), (188, 126, 250), (236, 210, 255)]
-GOLD  = [(148, 80, 14), (204, 128, 24), (244, 184, 48), (255, 224, 110), (255, 250, 214)]
+def pill(veins, motes):
+    n, r, k_, o = 12, 6.05, .8, 3.2
+    cells = {(x,y,z) for x in range(n) for y in range(n) for z in range(n)
+             if (x-5.5)**2 + (y-5.5)**2 + (z-5.5)**2 <= r*r}
+    light = (.45, .75, .48)
+    def material(c):
+        v = [(c[i]-5.5) for i in range(3)]; L = math.hypot(*v); v = [t/L for t in v]
+        for k in range(veins):                                   # волнистые пояса
+            axis = [(.2,1,.15), (1,.25,-.5), (-.35,.3,1)][k]; m = math.hypot(*axis)
+            d = sum(v[i]*axis[i]/m for i in range(3))
+            if abs(d - .17*math.sin(4*math.atan2(v[2], v[0]) + k*2)) < .075: return VEIN
+        s = sum(v[i]*light[i] for i in range(3))
+        return 0 if s < -.45 else 1 if s < .05 else 2 if s < .5 else 3 if s < .88 else 4
+    elements = []
+    for face, d in DIRS.items():                                 # жадное объединение граней
+        axis = next(i for i in range(3) if d[i]); u, w = [i for i in range(3) if i != axis]
+        for s in range(n):
+            todo = {(c[u], c[w]): material(c) for c in cells
+                    if c[axis] == s and tuple(c[i]+d[i] for i in range(3)) not in cells}
+            while todo:
+                (a, b) = min(todo); m = todo[(a, b)]; wu = 1
+                while todo.get((a+wu, b)) == m: wu += 1
+                hw = 1
+                while all(todo.get((a+i, b+hw)) == m for i in range(wu)): hw += 1
+                for i in range(wu):
+                    for j in range(hw): del todo[(a+i, b+j)]
+                lo, hi = [0]*3, [0]*3
+                plane = o + (s + (1 if d[axis] > 0 else 0))*k_
+                lo[axis] = hi[axis] = plane
+                lo[u], hi[u], lo[w], hi[w] = o+a*k_, o+(a+wu)*k_, o+b*k_, o+(b+hw)*k_
+                elements.append(box(lo, hi, {face: m}, glow=(m == VEIN)))
+    for x, y, z, s in motes:                                     # искры Ци вокруг пилюли
+        elements.append(box((x,y,z), (x+s,y+s,z+s), VEIN, rot=((x+s/2,y+s/2,z+s/2), "y", 45), glow=True))
+    return elements
+
+# ---------- духовные камни ----------
+def faces(dim):
+    a, b, c, top = (DIM_D, DIM, DIM, DIM_L) if dim else (2, 4, 3, 4)
+    return {"west": a, "east": b, "north": b, "south": c, "up": top, "down": a}
+
+def crystal(x, z, width, height, level, tilt=None, base=2.0, twist=False):
+    """Призма из трёх сужающихся секций; ниже уровня level — светится Ци, выше — тусклый камень."""
+    rot = ((x, base, z), tilt[0], tilt[1]) if tilt else None
+    fill = base + height*level
+    out = []
+    y = base
+    for part, scale in ((.68, 1.0), (.2, .7), (.12, .36)):
+        top = y + height*part; h = width*scale/2
+        cuts = [y] + ([fill] if y < fill < top else []) + [top]
+        for lo, hi in zip(cuts, cuts[1:]):
+            dim = (lo+hi)/2 > fill
+            out.append(box((x-h, lo, z-h), (x+h, hi, z+h), faces(dim), rot))
+            if twist and scale == 1.0:
+                out.append(box((x-h*.96, lo, z-h*.96), (x+h*.96, hi-.02, z+h*.96), faces(dim), ((x, base, z), "y", 45)))
+        y = top
+    if level > 0:                                                # светящаяся прожилка
+        front = z + width/2*(1.36 if twist else 1) + .02
+        out.append(box((x-.3, base+.8, front-.02), (x+.3, min(fill, base+height*.62), front+.12), CORE, rot, True))
+    return out
+
+def rock():
+    parts = [((3.5,0,4), (12.5,1.6,12)), ((2.5,0,6), (5,1,10.5)), ((10.5,0,3), (13.5,1.2,7.5)),
+             ((5,1.6,5), (11,2.5,11)), ((9,0,10.5), (12,1,13.5))]
+    return [box(a, b, {"up": ROCK_L, "down": ROCK_D, "north": ROCK, "west": ROCK_D, "south": ROCK_D, "east": ROCK})
+            for a, b in parts]
+
+def stone(grade, level):
+    out = rock()
+    if grade == 0:
+        out += crystal(8, 8, 4.4, 11.5, level, twist=True)
+    elif grade == 1:
+        out += crystal(7.2, 8, 4.2, 12, level, twist=True)
+        out += crystal(10.8, 8.4, 2.8, 8, level, ("z", -22.5))
+    elif grade == 2:
+        out += crystal(8, 8, 4.4, 12.5, level, twist=True)
+        out += crystal(5.4, 8, 2.6, 8, level, ("z", 22.5))
+        out += crystal(10.6, 8, 2.6, 8.8, level, ("z", -22.5))
+        out += crystal(8, 10.6, 2.4, 7, level, ("x", 22.5))
+    else:
+        out += crystal(8, 8, 4.8, 13.5, level, twist=True)
+        for x, z, w, h, tilt in ((5, 8, 2.8, 10, ("z", 22.5)), (11, 8, 2.8, 10, ("z", -22.5)),
+                                 (8, 11, 2.6, 8.5, ("x", 22.5)), (8, 5, 2.4, 6, ("x", -22.5))):
+            out += crystal(x, z, w, h, level, tilt)
+        out += crystal(3.8, 11, 1.8, 4.5, level, ("z", 22.5), 1.0)
+        out += crystal(12.4, 4.6, 1.8, 5, level, ("z", -22.5), 1.0)
+    if level == 1.0 and grade > 0:                               # парящие осколки только у полного
+        for x, y, z, s in [(2,11,8,.9), (13.5,13,7,.8), (11,15,11,.6), (4,14.5,6,.6)][:grade+1]:
+            out.append(box((x,y,z), (x+s,y+s*1.6,z+s), CORE, ((x+s/2,y,z+s/2), "y", 45), True))
+    return out
+
+def display(scale, lift):
+    def t(rot, move, s): return {"rotation": rot, "translation": move, "scale": [round(s,3)]*3}
+    return {"gui": t([30,45,0], [0,lift,0], scale), "ground": t([0,0,0], [0,2,0], scale*.5),
+            "fixed": t([0,0,0], [0,0,0], scale*.8),
+            "thirdperson_righthand": t([75,45,0], [0,2.5,0], scale*.42),
+            "firstperson_righthand": t([0,45,0], [0,3,0], scale*.55),
+            "firstperson_lefthand": t([0,225,0], [0,3,0], scale*.55)}
+
+def write(model, texture, elements, scale, lift, extra=None):
+    data = {"gui_light": "side", "textures": {"all": f"{MOD}:item/{texture}", "particle": f"{MOD}:item/{texture}"},
+            "elements": elements, "display": display(scale, lift)}
+    data.update(extra or {})
+    (MODELS / f"{model}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+
+def texture(name, animated):
+    frames = [sheet(name, i/FRAMES) for i in range(FRAMES if animated else 1)]
+    img = Image.new("RGBA", (32, 32*len(frames)))
+    for i, f in enumerate(frames): img.paste(f, (0, i*32))
+    img.save(TEX / f"{name}.png")
+    if animated:
+        (TEX / f"{name}.png.mcmeta").write_text('{"animation":{"frametime":3,"interpolate":true}}\n')
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    save("lesser_healing_pill", [pill(JADE, (206, 240, 150), 1, [(25, 7)])])
-    save("healing_pill", [pill(AMBER, (255, 240, 170), 2, [(25, 7), (5, 25)], aura=(255, 190, 70))])
-    save("superior_healing_pill", [pill(CRIM, (255, 206, 92), 3, [(26, 6), (5, 9), (25, 27)],
-                                        aura=(255, 176, 60), phase=i/FRAMES) for i in range(FRAMES)])
-    save("low_grade_spirit_stone", [stone(PALE, [((16, 27), (14, 6), 5)], [(22, 9)])])
-    save("mid_grade_spirit_stone", [stone(AZURE, [((19, 27), (26, 11), 3.5), ((14, 27), (12, 3), 5)],
-                                          [(22, 6), (5, 17)])])
-    save("high_grade_spirit_stone", [stone(VIOL, [((11, 27), (4, 12), 3.5), ((20, 27), (28, 10), 3.5),
-                                                  ((16, 27), (16, 2), 5.5)], [(25, 4), (6, 6)])])
-    save("supreme_spirit_stone", [stone(GOLD, [((9, 26), (2, 16), 3), ((22, 26), (30, 15), 3),
-                                               ((12, 27), (7, 7), 3.5), ((20, 27), (25, 5), 3.5),
-                                               ((16, 28), (16, 1), 6)], [(5, 4), (27, 22), (22, 2)],
-                                        rock=(92, 34, 44), phase=i/FRAMES) for i in range(FRAMES)])
+    TEX.mkdir(parents=True, exist_ok=True)
+    for name in PALETTES: texture(name, name not in ("lesser_healing_pill", "low_grade_spirit_stone"))
+    write("lesser_healing_pill", "lesser_healing_pill", pill(1, []), 1.05, 0)
+    write("healing_pill", "healing_pill", pill(2, [(1.2,11,9,1), (13.6,5,6,.9)]), 1.05, 0)
+    write("superior_healing_pill", "superior_healing_pill",
+          pill(3, [(1,11.5,8,1.1), (13.8,4,7,1), (12.5,13.5,6,.8), (2.5,2.5,11,.8)]), 1.05, 0)
+    for grade, q in enumerate(("low", "mid", "high", "supreme")):
+        name = f"{q}_grade_spirit_stone" if grade < 3 else "supreme_spirit_stone"
+        scale = (.95, .93, .9, .86)[grade]
+        write(f"{name}_half", name, stone(grade, .45), scale, .6)
+        write(f"{name}_low", name, stone(grade, .2), scale, .6)
+        write(name, name, stone(grade, 1.0), scale, .6, {"overrides": [
+            {"predicate": {f"{MOD}:depleted": .34}, "model": f"{MOD}:item/{name}_half"},
+            {"predicate": {f"{MOD}:depleted": .67}, "model": f"{MOD}:item/{name}_low"}]})

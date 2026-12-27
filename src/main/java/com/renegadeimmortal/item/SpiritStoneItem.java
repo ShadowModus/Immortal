@@ -28,6 +28,14 @@ public final class SpiritStoneItem extends Item {
         this.qiPerSecond = qiPerSecond;
     }
 
+    /** Доля израсходованной Ци (0 — полный, 1 — пустой). Не меняет NBT: вызывается при отрисовке. */
+    public float getDepletion(ItemStack stack) {
+        var tag = stack.getTag();
+        if (tag == null || !tag.contains(STORED_QI)) return 0.0F;
+        int stored = Math.max(0, Math.min(capacity, tag.getInt(STORED_QI)));
+        return 1.0F - stored / (float) capacity;
+    }
+
     private int getStoredQi(ItemStack stack) {
         if (!stack.getOrCreateTag().contains(STORED_QI)) {
             stack.getOrCreateTag().putInt(STORED_QI, capacity);
