@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.cultivation.MeridianData;
+import com.renegadeimmortal.cultivation.MeridianCleansing;
 import com.renegadeimmortal.cultivation.PlayerCultivationData.BreakthroughResult;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.commands.Commands;
@@ -114,20 +115,7 @@ public final class ModCommands {
     }
 
     private static int cleanseMeridians(ServerPlayer player) {
-        final long qiCost = 100L;
-        final int cleansingPower = 10;
-        if (MeridianData.getAverageBlockage(player) <= 0) {
-            player.sendSystemMessage(Component.literal("§aЗакупорок в меридианах не обнаружено."));
-            return Command.SINGLE_SUCCESS;
-        }
-        if (!PlayerCultivationData.spendQi(player, qiCost)) {
-            player.sendSystemMessage(Component.literal("§cДля очищения меридианов требуется 100 Ци."));
-            return 0;
-        }
-        MeridianData.cleanseAllBlockages(player, cleansingPower);
-        NetworkHandler.sync(player);
-        player.sendSystemMessage(Component.literal("§aВы направили Ци по каналам и очистили закупорки на 10 пунктов. Потрачено: 100 Ци."));
-        return Command.SINGLE_SUCCESS;
+        return MeridianCleansing.cleanse(player) ? Command.SINGLE_SUCCESS : 0;
     }
 
     private static int giveQi(ServerPlayer source, ServerPlayer target, long amount) {
