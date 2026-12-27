@@ -6,18 +6,20 @@ public final class ClientCultivationData {
     private static String stage = "Смертный";
     private static int level;
     private static int maxLevel = 15;
+    private static int cultivationInjury;
     private static boolean meditating;
     private static int preparation;
 
     private ClientCultivationData() {
     }
 
-    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, int newMaxLevel, boolean newMeditating, int newPreparation) {
+    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, int newMaxLevel, int newCultivationInjury, boolean newMeditating, int newPreparation) {
         qi = Math.max(0L, newQi);
         maxQi = Math.max(1L, newMaxQi);
         stage = newStage == null || newStage.isBlank() ? "Смертный" : newStage;
         maxLevel = Math.max(1, Math.min(15, newMaxLevel));
         level = Math.max(0, Math.min(maxLevel, newLevel));
+        cultivationInjury = Math.max(0, Math.min(100, newCultivationInjury));
         meditating = newMeditating;
         preparation = Math.max(0, Math.min(100, newPreparation));
     }
@@ -51,7 +53,13 @@ public final class ClientCultivationData {
     }
 
     public static boolean canBreakthrough() {
-        int requiredPreparation = maxLevel == 15 && level == 15 ? 100 : 25;
-        return qi >= maxQi && level < maxLevel && preparation >= requiredPreparation;
+        boolean realmTransition = maxLevel == 15 && level == 15;
+        int requiredPreparation = realmTransition ? 100 : 25;
+        return qi >= maxQi && level < maxLevel && preparation >= requiredPreparation
+                && (!realmTransition || (ClientMeridianData.getFlowEfficiency() >= 70 && cultivationInjury <= 25));
+    }
+
+    public static int getCultivationInjury() {
+        return cultivationInjury;
     }
 }

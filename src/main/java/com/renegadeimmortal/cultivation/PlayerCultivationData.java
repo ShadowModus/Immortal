@@ -86,7 +86,7 @@ public final class PlayerCultivationData {
 
     public static long getMaxQi(Player player) {
         long base = ModConfig.MAX_QI.get();
-        return getRealmIndex(player) == 0 ? base : base * 3L;
+        return getRealmIndex(player) == 0 ? base : (base > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : base * 3L);
     }
 
     public static String getStage(Player player) {
