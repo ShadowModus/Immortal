@@ -1,271 +1,136 @@
 package com.renegadeimmortal.client;
 
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** Meridian inspection presented as an illustrated page from an ancient bamboo-bound manual. */
-public final class MeridianScreen extends Screen {
-    private static final int BOOK_WIDTH = 640;
-    private static final int BOOK_HEIGHT = 430;
-    private static final int ROW_HEIGHT = 25;
-    private static final ResourceLocation HERITAGE_PANEL = new ResourceLocation("renegadeimmortal", "textures/gui/heritage_panel.png");
-    private static final ResourceLocation CULTIVATOR_FIGURE = new ResourceLocation("renegadeimmortal", "textures/gui/meridian_cultivator.png");
-    private int selectedChannel;
+/** Карта духовного тела: 24 участка светятся на силуэте, выбранный канал разобран справа. */
+public final class MeridianScreen extends InkScreen {
+    private static final ResourceLocation BACKGROUND = texture("meridian_bg");
 
-    private static Component readable(String value) {
-        return Component.literal(value);
-    }
+    private static final String[] NAMES = {"Центральный", "Сердечный", "Лёгочный", "Печёночный",
+            "Почечный", "Конечностей", "Даньтянь", "Управляющий"};
+    private static final String[] SEGMENTS = {"Начало", "Середина", "Конец"};
+
+    /** Положение участков на силуэте: [канал][участок]{x, y}. */
+    private static final int[][][] NODES = {
+            {{104, 112}, {104, 132}, {104, 152}},
+            {{116, 122}, {132, 138}, {142, 162}},
+            {{92, 122}, {76, 138}, {66, 162}},
+            {{118, 146}, {122, 162}, {132, 174}},
+            {{90, 146}, {86, 162}, {76, 174}},
+            {{146, 206}, {104, 210}, {62, 206}},
+            {{90, 186}, {104, 176}, {118, 186}},
+            {{104, 68}, {104, 84}, {104, 97}}
+    };
+
+    private static final int ROW_Y = 72;
+    private static final int ROW_H = 14;
+    private int selected;
 
     public MeridianScreen() {
-        super(readable("Внутренние меридианы"));
+        super(Component.literal("Внутренние меридианы"));
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
-        int panelW = Math.min(BOOK_WIDTH, width - 16);
-        int panelH = Math.min(BOOK_HEIGHT, height - 12);
-        int left = (width - panelW) / 2;
-        int top = Math.max(4, (height - panelH) / 2);
-        int right = left + panelW;
-        int bottom = top + panelH;
-
-        drawBambooBook(g, left, top, right, bottom);
-        drawHeader(g, left, top, panelW);
-
+    protected void drawCanvas(GuiGraphics g, int mouseX, int mouseY) {
+        image(g, BACKGROUND, 0, 0, CANVAS_W, CANVAS_H);
+        drawBody(g);
+        drawList(g, mouseX, mouseY);
+        drawDetails(g);
         int flow = ClientMeridianData.getFlowEfficiency();
-        int summaryY = top + 49;
-        drawFlow(g, left + 22, summaryY, right - 22, flow);
-
-        int contentTop = summaryY + 39;
-        int diagramLeft = left + 24;
-        int diagramWidth = 188;
-        drawIllustrationPage(g, diagramLeft, contentTop, diagramWidth);
-        drawCultivatorFigure(g, diagramLeft + 15, contentTop + 29);
-
-        int listLeft = left + 228;
-        int listRight = right - 24;
-        drawChannelHeader(g, listLeft, listRight, contentTop);
-        drawChannelRows(g, listLeft, listRight, contentTop);
-
-        int detailTop = contentTop + 220;
-        drawDetailPage(g, left, right, detailTop, bottom - 34, panelW);
-
-        drawBackButton(g, left + panelW / 2 - 55, bottom - 29, 110, 20, mouseX, mouseY);
-        super.render(g, mouseX, mouseY, partialTick);
+        text(g, "Циркуляция Ци: " + flow + "%", 104, 258, 170, conditionColor(flow), true);
+        button(g, 281, 252, 100, 22, "Назад", mouseX, mouseY, true);
     }
 
-    private void drawBambooBook(GuiGraphics g, int left, int top, int right, int bottom) {
-        // Reuse the painted inheritance-art texture so both cultivation screens share one art direction.
-        int w = right - left;
-        int h = bottom - top;
-        g.pose().pushPose();
-        g.pose().translate(left, top, 0);
-        g.pose().scale(w / 64.0F, h / 40.0F, 1.0F);
-        g.blit(HERITAGE_PANEL, 0, 0, 0, 0, 64, 40, 64, 40);
-        g.pose().popPose();
-        g.fill(left + 18, top + 50, right - 18, bottom - 30, 0x7A071412);
-    }
-
-    private void drawHeader(GuiGraphics g, int left, int top, int panelW) {
-        g.drawCenteredString(font, title, left + panelW / 2, top + 15, 0xFFFFD98A);
-        g.drawCenteredString(font, readable("ИЛЛЮСТРИРОВАННЫЙ ТРАКТАТ О ВНУТРЕННЕЙ ЦИ"),
-                left + panelW / 2, top + 30, 0xFFB7D9C6);
-        int cx = left + panelW / 2;
-        g.fill(cx - 46, top + 43, cx - 8, top + 44, 0xFFD8B36B);
-        g.fill(cx + 8, top + 43, cx + 46, top + 44, 0xFFD8B36B);
-        g.fill(cx - 3, top + 40, cx + 3, top + 47, 0xFF9BE5B8);
-    }
-
-    private void drawFlow(GuiGraphics g, int left, int top, int right, int flow) {
-        g.fill(left + 4, top + 3, right - 4, top + 24, 0x66071312);
-        g.fill(left + 12, top + 25, right - 12, top + 26, 0x66D2B477);
-        g.drawString(font, readable("Циркуляция Ци"), left + 11, top + 9, 0xFFB7D9C6);
-        g.drawString(font, readable(flow + "%"), right - 39, top + 9, inkGreen(flow));
-        int barLeft = left + 112;
-        int barRight = right - 54;
-        g.fill(barLeft, top + 10, barRight, top + 17, 0xFF06191B);
-        g.fill(barLeft + 1, top + 11, barLeft + 1 + (barRight - barLeft - 2) * flow / 100,
-                top + 16, flow >= 45 ? 0xFF3F9B78 : 0xFFA44F3F);
-    }
-
-    private void drawIllustrationPage(GuiGraphics g, int x, int y, int w) {
-        g.fill(x + 3, y + 3, x + w - 3, y + 222, 0x66071312);
-        g.drawCenteredString(font, readable("КАРТА ДУХОВНОГО ТЕЛА"),
-                x + w / 2, y + 8, 0xFFFFD98A);
-        g.fill(x + 10, y + 24, x + w - 10, y + 25, 0x6689C7A8);
-        g.fill(x + w / 2 - 1, y + 31, x + w / 2 + 1, y + 207, 0x3389E0B8);
-    }
-
-    private void drawChannelHeader(GuiGraphics g, int listLeft, int listRight, int contentTop) {
-        g.drawString(font, readable("ЭНЕРГЕТИЧЕСКИЕ КАНАЛЫ"),
-                listLeft, contentTop + 8, 0xFFFFD98A);
-        g.drawString(font, readable("НАЧ."), listRight - 145, contentTop + 8, 0xFFFFD98A);
-        g.drawString(font, readable("СРЕД."), listRight - 96, contentTop + 8, 0xFFFFD98A);
-        g.drawString(font, readable("КОН."), listRight - 47, contentTop + 8, 0xFFFFD98A);
-    }
-
-    private void drawChannelRows(GuiGraphics g, int listLeft, int listRight, int contentTop) {
-        for (int channel = 0; channel < 8; channel++) {
-            int rowY = contentTop + 25 + channel * ROW_HEIGHT;
-            boolean selected = channel == selectedChannel;
-            if (selected) {
-                g.fill(listLeft - 5, rowY - 1, listLeft - 2, rowY + 19, 0xFFFFD98A);
-                g.fill(listLeft, rowY + 19, listRight - 4, rowY + 20, 0x55D7BC83);
-            } else if ((channel & 1) == 0) {
-                g.fill(listLeft, rowY + 19, listRight - 4, rowY + 20, 0x332D7663);
-            }
-            g.drawString(font, readable((channel + 1) + ". " + channelName(channel)),
-                    listLeft + 3, rowY + 5, 0xFFE7D8B8);
-            for (int segment = 0; segment < 3; segment++) {
-                int cellX = listRight - 148 + segment * 49;
-                int integrity = ClientMeridianData.getIntegrity(channel, segment);
-                int blockage = ClientMeridianData.getBlockage(channel, segment);
-                int effective = effectiveCondition(integrity, blockage);
-                g.drawCenteredString(font, readable(effective + "%"), cellX + 21, rowY + 5,
-                        inkGreen(effective));
-                g.fill(cellX + 8, rowY + 17, cellX + 36, rowY + 18, 0x553B8E72);
-                g.fill(cellX + 8, rowY + 17, cellX + 8 + 28 * effective / 100, rowY + 18, inkGreen(effective));
-            }
-        }
-    }
-
-    private void drawDetailPage(GuiGraphics g, int left, int right, int detailTop, int detailBottom, int panelW) {
-        g.fill(left + 22, detailTop, right - 22, detailBottom, 0x66071312);
-        g.fill(left + 30, detailTop + 19, right - 30, detailTop + 20, 0x66D2B477);
-        g.drawString(font, readable("ВЫБРАННЫЙ КАНАЛ  /  " + channelName(selectedChannel).toUpperCase()),
-                left + 30, detailTop + 8, 0xFFFFD98A);
-
-        int cardGap = 9;
-        int cardWidth = (panelW - 66 - cardGap * 2) / 3;
-        for (int segment = 0; segment < 3; segment++) {
-            int cardX = left + 30 + segment * (cardWidth + cardGap);
-            int cardY = detailTop + 24;
-            int integrity = ClientMeridianData.getIntegrity(selectedChannel, segment);
-            int blockage = ClientMeridianData.getBlockage(selectedChannel, segment);
-            g.fill(cardX + 2, cardY + 2, cardX + cardWidth - 2, detailBottom - 8, 0x55304F45);
-            g.drawString(font, readable(segmentName(segment)), cardX + 8, cardY + 6, 0xFFFFD98A);
-            g.drawString(font, readable("Целостность"), cardX + 8, cardY + 21, 0xFFB7D9C6);
-            g.drawString(font, readable(integrity + "%"), cardX + cardWidth - 35, cardY + 21,
-                    inkGreen(integrity));
-            drawInkBar(g, cardX + 8, cardY + 33, cardWidth - 16, integrity, 0xFF3F9B78);
-            g.drawString(font, readable("Закупорка"), cardX + 8, cardY + 44, 0xFFB7D9C6);
-            g.drawString(font, readable(blockage + "%"), cardX + cardWidth - 35, cardY + 44,
-                    blockageInk(blockage));
-            drawInkBar(g, cardX + 8, cardY + 56, cardWidth - 16, blockage,
-                    blockage >= 60 ? 0xFFA44F3F : blockage >= 25 ? 0xFFD1A85F : 0xFF78916A);
-        }
-    }
-
-    private void drawCultivatorFigure(GuiGraphics g, int x, int y) {
-        // Original lotus-seated cultivator illustration with glowing meridian routes.
-        g.blit(CULTIVATOR_FIGURE, x + 36, y + 8, 0, 0, 64, 96, 64, 96);
-        g.drawCenteredString(font, readable("ДУХОВНОЕ ТЕЛО"), x + 68, y + 207, 0xFFFFD98A);
-        g.drawCenteredString(font, readable("ДАНЬТЯНЬ"), x + 68, y + 221, 0xFFE7D8B8);
-    }
-
-    private void route(GuiGraphics g, int x1, int y1, int x2, int y2, int color, int thickness) {
-        if (x1 == x2) {
-            g.fill(x1 - thickness / 2, Math.min(y1, y2), x1 + (thickness + 1) / 2,
-                    Math.max(y1, y2) + 1, color);
-        } else if (y1 == y2) {
-            g.fill(Math.min(x1, x2), y1 - thickness / 2, Math.max(x1, x2) + 1,
-                    y1 + (thickness + 1) / 2, color);
-        } else {
-            int midX = (x1 + x2) / 2;
-            route(g, x1, y1, midX, y1, color, thickness);
-            route(g, midX, y1, midX, y2, color, thickness);
-            route(g, midX, y2, x2, y2, color, thickness);
-        }
-    }
-
-    private void drawInkBar(GuiGraphics g, int x, int y, int w, int value, int color) {
-        g.fill(x, y, x + w, y + 4, 0xFF06191B);
-        int filled = w * Math.max(0, Math.min(100, value)) / 100;
-        g.fill(x, y, x + filled, y + 4, color);
-        if (filled > 0) g.fill(x, y, x + filled, y + 1, 0x88B0F0C5);
-    }
-
-    private void drawBackButton(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
-        boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        if (hovered) g.fill(x + 4, y + 2, x + w - 4, y + h - 2, 0x887B633B);
-        g.drawCenteredString(font, Component.translatable("gui.back"), x + w / 2, y + 6, 0xFFFFE6B0);
-    }
-
-    private int routeColor(int channel) {
-        int total = 0;
-        for (int segment = 0; segment < 3; segment++) {
-            total += effectiveCondition(ClientMeridianData.getIntegrity(channel, segment),
-                    ClientMeridianData.getBlockage(channel, segment));
-        }
-        return inkGreen(total / 3);
-    }
-
-    private static int effectiveCondition(int integrity, int blockage) {
-        return integrity * (100 - blockage) / 100;
-    }
-
-    private static int inkGreen(int value) {
-        return value >= 75 ? 0xFF8FE0B2 : value >= 45 ? 0xFFD1A85F : 0xFFA44F3F;
-    }
-
-    private static int blockageInk(int value) {
-        return value >= 60 ? 0xFFA44F3F : value >= 25 ? 0xFFD1A85F : 0xFF8FE0B2;
-    }
-
-    private static String channelName(int index) {
-        return switch (index) {
-            case 0 -> "Центральный";
-            case 1 -> "Сердечный";
-            case 2 -> "Лёгочный";
-            case 3 -> "Печёночный";
-            case 4 -> "Почечный";
-            case 5 -> "Конечностей";
-            case 6 -> "Даньтянь";
-            default -> "Управляющий";
-        };
-    }
-
-    private static String segmentName(int index) {
-        return switch (index) {
-            case 0 -> "Начальный участок";
-            case 1 -> "Средний участок";
-            default -> "Конечный участок";
-        };
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int panelH = Math.min(BOOK_HEIGHT, height - 12);
-            int top = Math.max(4, (height - panelH) / 2);
-            int left = (width - Math.min(BOOK_WIDTH, width - 16)) / 2;
-            int bottom = top + panelH;
-            int listLeft = left + 228;
-            int listRight = left + Math.min(BOOK_WIDTH, width - 16) - 24;
-            int contentTop = top + 49 + 39;
-            for (int channel = 0; channel < 8; channel++) {
-                int rowY = contentTop + 25 + channel * ROW_HEIGHT;
-                if (mouseX >= listLeft - 4 && mouseX <= listRight
-                        && mouseY >= rowY - 2 && mouseY <= rowY + 21) {
-                    selectedChannel = channel;
-                    return true;
+    private void drawBody(GuiGraphics g) {
+        int pulse = (int) (Util.getMillis() / 180L % 8L);
+        for (int channel = 0; channel < NODES.length; channel++) {
+            boolean active = channel == selected;
+            for (int segment = 0; segment < 2; segment++) {
+                int[] a = NODES[channel][segment];
+                int[] b = NODES[channel][segment + 1];
+                for (int i = 1; i < 8; i++) {
+                    int x = a[0] + (b[0] - a[0]) * i / 8;
+                    int y = a[1] + (b[1] - a[1]) * i / 8;
+                    g.fill(x, y, x + 1, y + 1, !active ? 0x555FA8B0 : i == pulse ? 0xFFFFFFFF : 0xFFF8DA94);
                 }
             }
-            int backX = left + Math.min(BOOK_WIDTH, width - 16) / 2 - 55;
-            if (mouseX >= backX && mouseX <= backX + 110
-                    && mouseY >= bottom - 29 && mouseY <= bottom - 9) {
-                onClose();
+            for (int segment = 0; segment < 3; segment++) {
+                int[] p = NODES[channel][segment];
+                if (active) node(g, p[0], p[1], 0xFFFFFFFF);
+                int color = conditionColor(effective(channel, segment));
+                g.fill(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2, color);
+                if (!active) node(g, p[0], p[1], color);
+            }
+        }
+    }
+
+    private void drawList(GuiGraphics g, int mouseX, int mouseY) {
+        text(g, "КАНАЛ", 212, 59, 90, GOLD, false);
+        for (int segment = 0; segment < 3; segment++) {
+            text(g, segment == 0 ? "НАЧ." : segment == 1 ? "СРЕД." : "КОН.", 344 + segment * 42, 59, 36, GOLD, true);
+        }
+        for (int channel = 0; channel < NAMES.length; channel++) {
+            int y = ROW_Y + channel * ROW_H;
+            if (channel == selected) {
+                g.fillGradient(206, y - 3, 456, y + 10, 0x88A8262E, 0x55501A2A);
+                g.fill(206, y - 3, 208, y + 10, GOLD);
+            } else if (inside(mouseX, mouseY, 206, y - 3, 250, ROW_H)) {
+                g.fill(206, y - 3, 456, y + 10, 0x33FFFFFF);
+            }
+            text(g, NAMES[channel], 212, y, 110, PAPER, false);
+            for (int segment = 0; segment < 3; segment++) {
+                int value = effective(channel, segment);
+                text(g, value + "%", 344 + segment * 42, y, 36, conditionColor(value), true);
+            }
+        }
+    }
+
+    private void drawDetails(GuiGraphics g) {
+        g.fill(208, 186, 454, 187, 0x88D8B36B);
+        text(g, NAMES[selected].toUpperCase(), 331, 192, 240, GOLD, true);
+        for (int segment = 0; segment < 3; segment++) {
+            int x = 210 + segment * 82;
+            int integrity = ClientMeridianData.getIntegrity(selected, segment);
+            int blockage = ClientMeridianData.getBlockage(selected, segment);
+            text(g, SEGMENTS[segment], x, 205, 76, JADE, false);
+            text(g, "Цел. " + integrity + "%", x, 217, 76, PAPER, false);
+            bar(g, x, 227, integrity, conditionColor(integrity));
+            text(g, "Засор " + blockage + "%", x, 232, 76, PAPER, false);
+            bar(g, x, 242, blockage, blockage >= 60 ? 0xFFE0584C : 0xFFD1A85F);
+        }
+    }
+
+    private static void bar(GuiGraphics g, int x, int y, int value, int color) {
+        g.fill(x, y, x + 76, y + 3, 0xFF05080F);
+        g.fill(x, y, x + 76 * Math.max(0, Math.min(100, value)) / 100, y + 3, color);
+    }
+
+    private static int effective(int channel, int segment) {
+        return ClientMeridianData.getIntegrity(channel, segment)
+                * (100 - ClientMeridianData.getBlockage(channel, segment)) / 100;
+    }
+
+    private static int conditionColor(int value) {
+        return value >= 75 ? 0xFF7FF0C8 : value >= 45 ? 0xFFF0C060 : 0xFFE0584C;
+    }
+
+    @Override
+    protected boolean clickCanvas(int mouseX, int mouseY) {
+        for (int channel = 0; channel < NAMES.length; channel++) {
+            boolean row = inside(mouseX, mouseY, 206, ROW_Y - 3 + channel * ROW_H, 250, ROW_H);
+            for (int[] p : NODES[channel]) row |= inside(mouseX, mouseY, p[0] - 5, p[1] - 5, 10, 10);
+            if (row) {
+                selected = channel;
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
+        if (inside(mouseX, mouseY, 281, 252, 100, 22)) {
+            minecraft.setScreen(new CultivationScreen());
+            return true;
+        }
         return false;
     }
 }
