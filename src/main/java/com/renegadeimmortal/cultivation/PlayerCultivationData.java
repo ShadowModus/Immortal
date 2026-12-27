@@ -3,6 +3,7 @@ package com.renegadeimmortal.cultivation;
 import com.renegadeimmortal.config.ModConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 public final class PlayerCultivationData {
@@ -292,6 +293,7 @@ public final class PlayerCultivationData {
                 data.putInt(LEVEL_KEY, level + 1);
             }
             resetBreakthroughPreparation(player);
+            if (player instanceof ServerPlayer serverPlayer) BreakthroughEffects.start(serverPlayer);
             return BreakthroughResult.SUCCESS;
         }
 
