@@ -28,6 +28,10 @@ public final class CultivationVfxRenderer {
     private static final Map<Integer, Effect> ACTIVE = new ConcurrentHashMap<>();
     private static final long MICRO_DURATION_MS = 2100L;
     private static final long FOUNDATION_DURATION_MS = 3400L;
+    private static final float[][] RUNE_STROKE = {
+            {-0.45F, -0.5F}, {-0.12F, 0.45F}, {0.12F, -0.08F},
+            {0.42F, 0.5F}, {0.38F, -0.5F}, {-0.38F, 0.5F}
+    };
 
     private record Effect(long startedAt, int stage, boolean foundation) {
     }
@@ -71,6 +75,8 @@ public final class CultivationVfxRenderer {
 
             Entity entity = minecraft.level.getEntity(entry.getKey());
             if (entity == null || !entity.isAlive()) continue;
+            // Не тратим время на геометрию эффектов за пределами видимой игровой зоны.
+            if (minecraft.player != null && entity.distanceToSqr(minecraft.player) > 48.0D * 48.0D) continue;
 
             double partial = event.getPartialTick();
             double x = entity.xOld + (entity.getX() - entity.xOld) * partial - camera.x;
@@ -246,13 +252,9 @@ public final class CultivationVfxRenderer {
     private static void drawRune(VertexConsumer out, Matrix4f matrix, float x, float y, float z,
                                  float rotation, float size, float r, float g, float b, int alpha) {
         float c = (float) Math.cos(rotation), sn = (float) Math.sin(rotation);
-        float[][] points = {
-                {-0.45F, -0.5F}, {-0.12F, 0.45F}, {0.12F, -0.08F},
-                {0.42F, 0.5F}, {0.38F, -0.5F}, {-0.38F, 0.5F}
-        };
-        for (int i = 0; i < points.length - 1; i++) {
-            float ax = points[i][0] * size, ay = points[i][1] * size;
-            float bx = points[i + 1][0] * size, by = points[i + 1][1] * size;
+        for (int i = 0; i < RUNE_STROKE.length - 1; i++) {
+            float ax = RUNE_STROKE[i][0] * size, ay = RUNE_STROKE[i][1] * size;
+            float bx = RUNE_STROKE[i + 1][0] * size, by = RUNE_STROKE[i + 1][1] * size;
             float x0 = x + ax * c - ay * sn, z0 = z + ax * sn + ay * c;
             float x1 = x + bx * c - by * sn, z1 = z + bx * sn + by * c;
             line(out, matrix, x0, y + 0.01F, z0, x1, y + 0.01F, z1, r, g, b, alpha);
