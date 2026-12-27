@@ -90,13 +90,14 @@ public final class CultivationScreen extends InkScreen {
     private void drawStageScroll(GuiGraphics g) {
         int level = ClientCultivationData.getLevel();
         text(g, "СТУПЕНЬ", 84, 61, 116, GOLD, true);
-        text(g, level == 0 ? "Смертный" : "Сгущение Ци", 84, 80, 116, PAPER, true);
-        text(g, "Уровень " + level + " из 15", 84, 93, 116, JADE, true);
+        text(g, ClientCultivationData.getStage(), 84, 80, 116, PAPER, true);
+        text(g, "Ступень " + level + " из " + ClientCultivationData.getMaxLevel(), 84, 93, 116, JADE, true);
         // Пятнадцать звёзд — по одной на уровень Сгущения Ци.
         for (int i = 0; i < 15; i++) {
             int x = 44 + (i % 5) * 20;
             int y = 122 + (i / 5) * 24;
-            node(g, x, y, i < level ? 0xFF7FF0E8 : 0xFF343A52);
+            node(g, x, y, i < (int) Math.ceil(level * 15.0D / ClientCultivationData.getMaxLevel())
+                    ? 0xFF7FF0E8 : 0xFF343A52);
         }
         text(g, "Поток Ци", 84, 192, 116, MUTED, true);
         text(g, ClientMeridianData.getFlowEfficiency() + "%", 84, 206, 116, PAPER, true);
@@ -107,8 +108,12 @@ public final class CultivationScreen extends InkScreen {
         text(g, meditating ? "Медитация" : "Покой", 396, 80, 116, meditating ? 0xFF8FF0C8 : PAPER, true);
         text(g, "ДЛЯ ПРОРЫВА", 396, 106, 116, GOLD, true);
         condition(g, 126, "Полный запас Ци", full);
-        condition(g, 144, "Основа от 25%", ClientCultivationData.getPreparation() >= 25);
-        condition(g, 162, "Есть куда расти", ClientCultivationData.getLevel() < 15);
+        boolean realmTransition = ClientCultivationData.getMaxLevel() == 15
+                && ClientCultivationData.getLevel() == 15;
+        condition(g, 144, realmTransition ? "Основа готова на 100%" : "Основа от 25%",
+                ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
+        condition(g, 162, "Есть куда расти",
+                ClientCultivationData.getLevel() < ClientCultivationData.getMaxLevel());
         text(g, "Покориться —", 396, 192, 116, MUTED, true);
         text(g, "стать смертным.", 396, 204, 116, MUTED, true);
     }

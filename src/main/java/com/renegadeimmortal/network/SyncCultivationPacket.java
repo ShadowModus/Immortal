@@ -13,7 +13,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, boolean meditating, int preparation, int[] meridianIntegrity, int[] meridianBlockage, int flowEfficiency) {
+public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, int maxLevel, boolean meditating, int preparation, int[] meridianIntegrity, int[] meridianBlockage, int flowEfficiency) {
     public static SyncCultivationPacket from(ServerPlayer player) {
         int count = MeridianData.CHANNELS.length * MeridianData.SEGMENTS.length;
         int[] integrity = new int[count];
@@ -32,6 +32,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 ModConfig.MAX_QI.get(),
                 PlayerCultivationData.getStage(player),
                 PlayerCultivationData.getCultivationLevel(player),
+                PlayerCultivationData.getMaxCultivationLevel(player),
                 PlayerCultivationData.isMeditating(player),
                 PlayerCultivationData.getBreakthroughPreparation(player),
                 integrity,
@@ -45,6 +46,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         buffer.writeLong(packet.maxQi);
         buffer.writeUtf(packet.stage, 128);
         buffer.writeVarInt(packet.level);
+        buffer.writeVarInt(packet.maxLevel);
         buffer.writeBoolean(packet.meditating);
         buffer.writeVarInt(packet.preparation);
         for (int value : packet.meridianIntegrity) buffer.writeVarInt(value);
@@ -57,6 +59,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 buffer.readLong(),
                 buffer.readLong(),
                 buffer.readUtf(128),
+                buffer.readVarInt(),
                 buffer.readVarInt(),
                 buffer.readBoolean(),
                 buffer.readVarInt(),
@@ -76,7 +79,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientCultivationData.update(
-                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.meditating, packet.preparation)));
+                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.maxLevel, packet.meditating, packet.preparation)));
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientMeridianData.update(packet.meridianIntegrity, packet.meridianBlockage, packet.flowEfficiency)));
         context.setPacketHandled(true);

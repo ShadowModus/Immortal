@@ -23,6 +23,14 @@ public final class PlayerCultivationEvents {
 
     @SubscribeEvent
     public void onPlayerHurt(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker
+                && event.getEntity() != attacker) {
+            event.setAmount((float) (event.getAmount() * PlayerCultivationData.getCombatDamageMultiplier(attacker)));
+        }
+        if (event.getEntity() instanceof ServerPlayer player) {
+            float reduction = PlayerCultivationData.getDamageReduction(player);
+            if (reduction > 0.0F) event.setAmount(event.getAmount() * (1.0F - reduction));
+        }
         if (event.getEntity() instanceof ServerPlayer player
                 && PlayerCultivationData.isMeditating(player)) {
             PlayerCultivationData.stopMeditation(player);
