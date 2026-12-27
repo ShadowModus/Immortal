@@ -55,7 +55,8 @@ public final class ClientCultivationData {
     public static boolean canBreakthrough() {
         boolean realmTransition = maxLevel == 15 && level == 15;
         int requiredPreparation = realmTransition ? 100 : 25;
-        return qi >= maxQi && level < maxLevel && preparation >= requiredPreparation
+        boolean hasNextStep = level < maxLevel || realmTransition;
+        return qi >= maxQi && hasNextStep && preparation >= requiredPreparation
                 && (!realmTransition || (ClientMeridianData.getFlowEfficiency() >= 70 && cultivationInjury <= 25));
     }
 
