@@ -190,6 +190,32 @@ def node():
     d = ImageDraw.Draw(img); d.ellipse((10, 10, 22, 22), fill=(255, 255, 255, 255))
     return img
 
+def effects_bg():
+    img = sky(); frame(img); title(img, "ЭФФЕКТЫ КУЛЬТИВАЦИИ")
+    panel(img, (18, 68, 214, 232)); panel(img, (266, 68, 462, 232))
+    glow(img, (240*S, 150*S), 46, (40, 150, 180), 110)
+    d = ImageDraw.Draw(img)
+    for x, a in ((224, 110), (236, 180), (248, 255)):
+        d.line([(x*S, 140*S), ((x+9)*S, 150*S), (x*S, 160*S)], fill=GOLD + (a,), width=6, joint="curve")
+    return img
+
+def icon(kind):
+    """Значок эффекта 20x20: меч, щит или сосуд Ци в круглой оправе."""
+    n = 80; img = layer((n, n)); d = ImageDraw.Draw(img)
+    fill = {"damage": (112, 30, 40), "guard": (28, 70, 74), "qi": (30, 44, 92)}[kind]
+    d.ellipse((2, 2, 77, 77), fill=fill + (255,), outline=GOLD + (255,), width=4)
+    light = (250, 232, 190, 255)
+    if kind == "damage":
+        d.polygon([(60, 14), (66, 20), (34, 56), (24, 56), (24, 46)], fill=light)
+        d.line((18, 42, 40, 64), fill=GOLD + (255,), width=7); d.line((27, 53, 17, 63), fill=GOLD + (255,), width=8)
+    elif kind == "guard":
+        d.polygon([(40, 14), (62, 23), (58, 48), (40, 66), (22, 48), (18, 23)], fill=light)
+        d.polygon([(40, 24), (52, 30), (50, 46), (40, 55), (30, 46), (28, 30)], fill=fill + (255,))
+    else:
+        d.ellipse((18, 18, 62, 62), outline=light, width=5)
+        d.arc((28, 28, 52, 52), 20, 250, fill=CYAN + (255,), width=6); d.ellipse((36, 36, 44, 44), fill=light)
+    return img.resize((40, 40), Image.LANCZOS)
+
 def cultivation_bg():
     img = sky(); frame(img); title(img, "ПУТЬ КУЛЬТИВАЦИИ")
     panel(img, (18, 50, 150, 232)); panel(img, (330, 50, 462, 232))
@@ -202,6 +228,7 @@ def meridian_bg():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, im in {"cultivation_bg": cultivation_bg(), "meridian_bg": meridian_bg(), "bead_empty": bead(False),
+    for name, im in {"cultivation_bg": cultivation_bg(), "meridian_bg": meridian_bg(), "effects_bg": effects_bg(),
+                     "icon_damage": icon("damage"), "icon_guard": icon("guard"), "icon_qi": icon("qi"), "bead_empty": bead(False),
                      "bead_full": bead(True), "halo_ring": halo_ring(), "buttons": buttons(), "node": node()}.items():
         im.save(OUT / f"{name}.png", optimize=True); print(name, im.size)

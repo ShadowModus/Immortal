@@ -40,6 +40,7 @@ public final class CultivationScreen extends InkScreen {
         text(g, "Ци  " + qi + " / " + maxQi, BEAD_X, 196, 150, GOLD, true);
         drawPreparation(g);
         drawStageScroll(g);
+        button(g, 26, 204, 116, 20, "Эффекты  ›", mouseX, mouseY, true);
         drawSpiritScroll(g, meditating, fill >= 1.0D);
 
         button(g, BUTTON_X[0], BUTTON_Y, BUTTON_W, BUTTON_H,
@@ -97,9 +98,7 @@ public final class CultivationScreen extends InkScreen {
             node(g, x, y, i < (int) Math.ceil(level * 15.0D / ClientCultivationData.getMaxLevel())
                     ? 0xFF7FF0E8 : 0xFF343A52);
         }
-        text(g, "Поток Ци", 84, 192, 116, MUTED, true);
-        text(g, ClientMeridianData.getFlowEfficiency() + "%", 84, 206, 116, PAPER, true);
-        text(g, "Эффекты культивации  ›", 84, 226, 150, GOLD, true);
+        text(g, "Поток Ци: " + ClientMeridianData.getFlowEfficiency() + "%", 84, 193, 116, PAPER, true);
     }
 
     private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full) {
@@ -125,7 +124,7 @@ public final class CultivationScreen extends InkScreen {
 
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
-        if (inside(mouseX, mouseY, 20, 216, 128, 22)) {
+        if (inside(mouseX, mouseY, 26, 204, 116, 20)) {
             minecraft.setScreen(new CultivationEffectsScreen());
             return true;
         }

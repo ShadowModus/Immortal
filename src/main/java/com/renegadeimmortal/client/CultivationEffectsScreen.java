@@ -2,66 +2,78 @@ package com.renegadeimmortal.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Displays active cultivation bonuses and the next realm-stage improvement. */
 public final class CultivationEffectsScreen extends InkScreen {
+    private static final ResourceLocation BACKGROUND = texture("effects_bg");
+    private static final ResourceLocation DAMAGE_ICON = texture("icon_damage");
+    private static final ResourceLocation GUARD_ICON = texture("icon_guard");
+    private static final ResourceLocation QI_ICON = texture("icon_qi");
+
     public CultivationEffectsScreen() {
         super(Component.literal("Эффекты культивации"));
     }
 
     @Override
     protected void drawCanvas(GuiGraphics g, int mouseX, int mouseY) {
-        image(g, texture("cultivation_bg"), 0, 0, CANVAS_W, CANVAS_H);
-
-        text(g, "ЭФФЕКТЫ КУЛЬТИВАЦИИ", 240, 24, 300, GOLD, true);
-        text(g, ClientCultivationData.getStage(), 240, 43, 300, PAPER, true);
-
-        text(g, "ТЕКУЩИЕ ЭФФЕКТЫ", 120, 78, 190, GOLD, true);
-        text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", 360, 78, 190, GOLD, true);
-        drawScrollRule(g, 32, 91, 220);
-        drawScrollRule(g, 260, 91, 220);
+        image(g, BACKGROUND, 0, 0, CANVAS_W, CANVAS_H);
 
         int realm = ClientCultivationData.getMaxLevel() == 3 ? 1 : 0;
         int level = ClientCultivationData.getLevel();
+        long maxQi = ClientCultivationData.getMaxQi();
+        text(g, ClientCultivationData.getStage(), 240, 52, 300, PAPER, true);
 
-        text(g, "Урон", 48, 119, 130, PAPER, false);
-        text(g, signed(damageBonus(realm, level)) + "%", 211, 119, 64, JADE, true);
-        text(g, "Снижение получаемого", 48, 148, 160, PAPER, false);
-        text(g, "урона", 48, 161, 130, PAPER, false);
-        text(g, signed(defenseBonus(realm, level)) + "%", 211, 161, 64, JADE, true);
+        text(g, "СЕЙЧАС", 116, 78, 180, GOLD, true);
+        int damage = damageBonus(realm, level);
+        double guard = defenseBonus(realm, level);
+        row(g, 30, 94, DAMAGE_ICON, "Урон", signed(damage) + "%", damage / 25.0D, 0xFFE0705C, null);
+        row(g, 30, 132, GUARD_ICON, "Защита", signed(guard) + "%", guard / 16.0D, 0xFF5FD0B8, null);
+        row(g, 30, 170, QI_ICON, "Запас Ци", Long.toString(maxQi), realm == 0 ? 1.0D / 3.0D : 1.0D,
+                0xFF6FA8F0, null);
+        text(g, "Действуют постоянно", 116, 212, 180, MUTED, true);
 
-        text(g, "Эти бонусы действуют", 120, 198, 190, MUTED, true);
-        text(g, "постоянно и зависят от", 120, 211, 190, MUTED, true);
-        text(g, "текущей ступени.", 120, 224, 190, MUTED, true);
-
+        text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", 364, 78, 180, GOLD, true);
         if (realm == 1 && level >= 3) {
-            text(g, "Предел текущей версии", 360, 119, 190, PAPER, true);
-            text(g, "Следующие ступени будут", 360, 148, 190, MUTED, true);
-            text(g, "добавлены вместе с их", 360, 161, 190, MUTED, true);
-            text(g, "механиками культивации.", 360, 174, 190, MUTED, true);
+            text(g, "Вершина пути", 364, 124, 180, PAPER, true);
+            text(g, "Следующие ступени", 364, 148, 180, MUTED, true);
+            text(g, "появятся в новых", 364, 160, 180, MUTED, true);
+            text(g, "версиях мода.", 364, 172, 180, MUTED, true);
         } else {
-            int nextRealm = realm;
-            int nextLevel = level + 1;
-            if (realm == 0 && level >= 15) {
-                nextRealm = 1;
-                nextLevel = 1;
-            }
-            text(g, nextStageName(nextRealm, nextLevel), 360, 119, 190, PAPER, true);
-            text(g, "Урон", 288, 148, 120, PAPER, false);
-            text(g, signed(damageBonus(nextRealm, nextLevel)) + "%", 438, 148, 64, JADE, true);
-            text(g, "Снижение получаемого", 288, 174, 145, PAPER, false);
-            text(g, "урона", 288, 187, 120, PAPER, false);
-            text(g, signed(defenseBonus(nextRealm, nextLevel)) + "%", 438, 187, 64, JADE, true);
-            text(g, "После успешного прорыва", 360, 224, 210, MUTED, true);
+            boolean newRealm = realm == 0 && level >= 15;
+            int nextRealm = newRealm ? 1 : realm;
+            int nextLevel = newRealm ? 1 : level + 1;
+            int nextDamage = damageBonus(nextRealm, nextLevel);
+            double nextGuard = defenseBonus(nextRealm, nextLevel);
+            long nextQi = newRealm ? (maxQi > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : maxQi * 3L) : maxQi;
+            row(g, 278, 94, DAMAGE_ICON, "Урон", signed(nextDamage) + "%", nextDamage / 25.0D,
+                    0xFFE0705C, gain(nextDamage - damage));
+            row(g, 278, 132, GUARD_ICON, "Защита", signed(nextGuard) + "%", nextGuard / 16.0D,
+                    0xFF5FD0B8, gain(nextGuard - guard));
+            row(g, 278, 170, QI_ICON, "Запас Ци", Long.toString(nextQi),
+                    nextRealm == 0 ? 1.0D / 3.0D : 1.0D, 0xFF6FA8F0, newRealm ? "×3" : null);
+            text(g, nextStageName(nextRealm, nextLevel), 364, 212, 180, JADE, true);
         }
 
         button(g, 170, 244, 140, 26, "Назад", mouseX, mouseY, true);
     }
 
-    private void drawScrollRule(GuiGraphics g, int x, int y, int width) {
-        for (int i = 0; i < width / 8; i++) {
-            node(g, x + i * 8, y, 0x887D9B9A);
-        }
+    /** Строка эффекта: значок, название, значение, прирост и полоса относительно текущего предела мода. */
+    private void row(GuiGraphics g, int x, int y, ResourceLocation icon, String label, String value,
+                     double fill, int color, String gain) {
+        image(g, icon, x, y, 20, 20);
+        text(g, label, x + 27, y + 2, 62, PAPER, false);
+        if (gain != null) text(g, gain, x + 106, y + 2, 34, GOLD, true);
+        text(g, value, x + 151, y + 2, 48, color, true);
+        int width = 145;
+        int filled = (int) Math.round(width * Math.max(0.0D, Math.min(1.0D, fill)));
+        g.fill(x + 27, y + 14, x + 27 + width, y + 18, 0xFF05080F);
+        g.fill(x + 27, y + 14, x + 27 + filled, y + 18, color);
+        if (filled > 0) g.fill(x + 27, y + 14, x + 27 + filled, y + 15, 0x88FFFFFF);
+    }
+
+    private static String gain(double difference) {
+        return difference > 0.0D ? "▲" + signed(difference).substring(1) : null;
     }
 
     private static int damageBonus(int realm, int level) {
