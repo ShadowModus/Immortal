@@ -31,7 +31,9 @@ public final class CultivationEffectsScreen extends InkScreen {
         row(g, 30, 132, GUARD_ICON, "Защита", signed(guard) + "%", guard / 16.0D, 0xFF5FD0B8, null);
         row(g, 30, 170, QI_ICON, "Запас Ци", Long.toString(maxQi), realm == 0 ? 1.0D / 3.0D : 1.0D,
                 0xFF6FA8F0, null);
-        text(g, "Действуют постоянно", 116, 212, 180, MUTED, true);
+        int injury = ClientCultivationData.getCultivationInjury();
+        text(g, "Культивационная травма: " + injury + "%", 116, 212, 180,
+                injury <= 25 ? JADE : 0xFFE0705C, true);
 
         text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", 364, 78, 180, GOLD, true);
         if (realm == 1 && level >= 3) {
