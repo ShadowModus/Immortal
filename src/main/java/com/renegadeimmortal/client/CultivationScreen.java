@@ -118,8 +118,6 @@ public final class CultivationScreen extends InkScreen {
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
         int injury = ClientCultivationData.getCultivationInjury();
         condition(g, 162, "Травма не выше " + requiredInjury + "%", injury <= requiredInjury);
-        if (realmTransition) condition(g, 174, "Поток меридианов от " + requiredFlow + "%",
-                ClientMeridianData.getFlowEfficiency() >= requiredFlow);
         drawInsightPanel(g, mouseX, mouseY);
     }
 
