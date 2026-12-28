@@ -33,7 +33,8 @@ public final class PlayerCultivationData {
         INSUFFICIENT_PREPARATION,
         BREAKTHROUGH_IN_PROGRESS,
         CULTIVATION_LIMIT,
-        INSUFFICIENT_MERIDIAN_QUALITY
+        INSUFFICIENT_MERIDIAN_QUALITY,
+        INSIGHT_REQUIRED
     }
 
     private PlayerCultivationData() {
@@ -263,6 +264,7 @@ public final class PlayerCultivationData {
         int level = getCultivationLevel(player);
         int maxLevel = getMaxCultivationLevel(player);
         if (realm == 1 && level >= maxLevel) return BreakthroughResult.CULTIVATION_LIMIT;
+        if (!CultivationInsightData.isReadyForNextBreakthrough(player)) return BreakthroughResult.INSIGHT_REQUIRED;
 
         long requiredQi = getMaxQi(player);
         if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
