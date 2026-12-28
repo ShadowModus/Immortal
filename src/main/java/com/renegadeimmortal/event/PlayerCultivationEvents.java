@@ -2,6 +2,7 @@ package com.renegadeimmortal.event;
 
 import com.renegadeimmortal.config.ModConfig;
 import com.renegadeimmortal.cultivation.MeridianData;
+import com.renegadeimmortal.cultivation.CultivationInsightData;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +62,11 @@ public final class PlayerCultivationEvents {
         PlayerCultivationData.setMeditationTicks(player, meditationTicks);
 
         // At a full Qi reserve, focused meditation gradually prepares the foundation for a breakthrough.
+        boolean insightReady = CultivationInsightData.tickPractice(player);
+        if (insightReady) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "§6Практика завершена. Подтвердите постижение в книге культивации или командой §e/cultivation insight confirm"));
+        }
         if (PlayerCultivationData.tickBreakthroughPreparation(player)) {
             PlayerCultivationData.addBreakthroughPreparation(player, 5);
         }

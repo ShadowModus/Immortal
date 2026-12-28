@@ -2,6 +2,8 @@ package com.renegadeimmortal.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.renegadeimmortal.cultivation.CultivationInsightData;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.cultivation.MeridianData;
 import com.renegadeimmortal.cultivation.MeridianCleansing;
@@ -31,7 +33,29 @@ public final class ModCommands {
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.literal("foundation")
                                         .executes(context -> testFoundationBreakthrough(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("micro")
+                                        .executes(context -> testMicroBreakthrough(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("core")
+                                        .executes(context -> testCoreFormation(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("foundation3")
+                                        .executes(context -> testFoundationThirdStage(
                                                 context.getSource().getPlayerOrException()))))
+                        .then(Commands.literal("insight")
+                                .then(Commands.literal("status")
+                                        .executes(context -> showInsight(context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("practice")
+                                        .then(Commands.argument("principle", StringArgumentType.word())
+                                                .executes(context -> beginInsightPractice(
+                                                        context.getSource().getPlayerOrException(),
+                                                        StringArgumentType.getString(context, "principle")))))
+                                .then(Commands.literal("confirm")
+                                        .then(Commands.argument("principle", StringArgumentType.word())
+                                                .executes(context -> confirmInsight(
+                                                        context.getSource().getPlayerOrException(),
+                                                        StringArgumentType.getString(context, "principle"))))))
                         .then(Commands.literal("meridians")
                                 .executes(context -> showMeridians(context.getSource().getPlayerOrException())))
                         .then(Commands.literal("cleanse")
@@ -89,6 +113,8 @@ public final class ModCommands {
                     "§eДостигнут предел текущего этапа культивации. Дальнейшие ступени появятся в следующих этапах развития мода."));
             case INSUFFICIENT_MERIDIAN_QUALITY -> player.sendSystemMessage(Component.literal(
                     "§cОснова не выдержит переход. Требуется эффективность меридианов не ниже 70% и повреждение культивации не выше 25%."));
+            case INSIGHT_REQUIRED -> player.sendSystemMessage(Component.literal(
+                    "§dНеобходимо постичь принцип следующей сферы. Используйте §e/cultivation insight status§d."));
             case INSUFFICIENT_QI -> player.sendSystemMessage(Component.literal(
                     "§cДля прорыва необходимо накопить полный запас Ци."));
             case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(Component.literal(
@@ -114,6 +140,104 @@ public final class ModCommands {
             return 0;
         }
         return 0;
+    }
+
+
+    /** Developer-only setup: moves a Foundation Establishment cultivator to its third stage. */
+    private static int testFoundationThirdStage(ServerPlayer player) {
+        if (PlayerCultivationData.getRealmIndex(player) != 1) {
+            player.sendSystemMessage(Component.literal("§eСначала перейдите в Создание основы."));
+            return 0;
+        }
+        if (!PlayerCultivationData.forceFoundationThirdStageForTesting(player)) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        NetworkHandler.sync(player);
+        player.sendSystemMessage(Component.literal("§dТестовая ступень установлена: §e"
+                + PlayerCultivationData.getStage(player)
+                + "§d. Теперь можно проверить три фазы постижения и переход к Формированию ядра."));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Developer-only test: skips straight to the first Core Formation stage. */
+    private static int testCoreFormation(ServerPlayer player) {
+        BreakthroughResult result = PlayerCultivationData.forceCoreFormationForTesting(player);
+        if (result == BreakthroughResult.SUCCESS) {
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(Component.literal(
+                    "§dТестовый переход выполнен: §e" + PlayerCultivationData.getStage(player)
+                            + "§d. Условия и постижение пропущены; проигрывается эффект перехода сферы."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (result == BreakthroughResult.BREAKTHROUGH_IN_PROGRESS) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal(
+                "§eКоманда доступна только на поздней ступени Создания основы (3-я ступень)."));
+        return 0;
+    }
+
+    /** Developer-only test: instantly advances one Qi Condensation micro-stage. */
+    private static int testMicroBreakthrough(ServerPlayer player) {
+        BreakthroughResult result = PlayerCultivationData.forceMicroBreakthroughForTesting(player);
+        if (result == BreakthroughResult.SUCCESS) {
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(Component.literal(
+                    "§dТестовый микро-прорыв выполнен: §e" + PlayerCultivationData.getStage(player)
+                            + "§d. Условия и расход Ци пропущены; проигрывается обычная анимация микро-прорыва."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (result == BreakthroughResult.BREAKTHROUGH_IN_PROGRESS) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal(
+                "§eКоманда micro работает только на ступенях Сгущения Ци с 0-го по 14-й уровень. Для перехода на Создание основы используйте §d/cultivation testbreakthrough foundation§e."));
+        return 0;
+    }
+
+    private static int showInsight(ServerPlayer player) {
+        String id = CultivationInsightData.requiredFor(player);
+        if (id.isEmpty()) {
+            player.sendSystemMessage(Component.literal("§aНа текущей ступени отдельное постижение для следующего прорыва не требуется."));
+            return Command.SINGLE_SUCCESS;
+        }
+        player.sendSystemMessage(Component.literal("§6Требуемое постижение: §e" + CultivationInsightData.title(id)));
+        player.sendSystemMessage(Component.literal("§7" + CultivationInsightData.description(id)));
+        player.sendSystemMessage(Component.literal("§bПрогресс практики: "
+                + CultivationInsightData.getProgress(player, id) + "/" + CultivationInsightData.getRequiredProgress(id)));
+        player.sendSystemMessage(Component.literal(CultivationInsightData.isComplete(player, id)
+                ? "§aПостижение подтверждено."
+                : "§eНачните: /cultivation insight practice " + id
+                + " — затем медитируйте; после завершения: /cultivation insight confirm " + id));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int beginInsightPractice(ServerPlayer player, String id) {
+        if (!CultivationInsightData.isKnown(id)) {
+            player.sendSystemMessage(Component.literal("§cНеизвестный принцип. Доступны: foundation_stability, core_compression."));
+            return 0;
+        }
+        if (!CultivationInsightData.beginPractice(player, id)) {
+            player.sendSystemMessage(Component.literal("§eЭтот принцип сейчас недоступен, уже освоен или не соответствует вашей ступени."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal("§aВы сосредоточились на постижении: §e"
+                + CultivationInsightData.title(id) + "§a. Начните медитацию и сохраняйте покой."));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int confirmInsight(ServerPlayer player, String id) {
+        if (!CultivationInsightData.confirm(player, id)) {
+            player.sendSystemMessage(Component.literal("§cПрактика ещё не завершена или принцип сейчас не требуется."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal("§6Постижение подтверждено: §e"
+                + CultivationInsightData.title(id) + "§6. Теперь можно готовиться к прорыву."));
+        NetworkHandler.sync(player);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int showMeridians(ServerPlayer player) {

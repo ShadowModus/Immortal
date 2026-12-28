@@ -2,7 +2,7 @@ name: Сборка мода
 
 on:
   push:
-    branches: [ "main", "core/**", "ui/**", "integration/**", "vfx/**" ]
+    branches: [ "main", "core/**", "ui/**", "integration/**", "vfx/**", "cultivation/**" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -27,6 +27,15 @@ jobs:
           gradle-version: '8.8'
       - name: Сборка Forge-мода
         run: gradle --no-daemon build
+      - name: Упаковать исходный код
+        run: git archive --format=zip --prefix=RENEGADE-IMMORTAL/ HEAD -o build/renegade-immortal-source.zip
+      - name: Сохранить исходный код
+        uses: actions/upload-artifact@v4
+        with:
+          name: renegade-immortal-source-${{ github.sha }}
+          path: build/renegade-immortal-source.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Сохранить JAR
         uses: actions/upload-artifact@v4
         with:

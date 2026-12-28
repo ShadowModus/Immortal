@@ -2,6 +2,7 @@ package com.renegadeimmortal.client;
 
 import com.mojang.math.Axis;
 import com.renegadeimmortal.network.BreakthroughPacket;
+import com.renegadeimmortal.network.InsightActionPacket;
 import com.renegadeimmortal.network.NetworkHandler;
 import com.renegadeimmortal.network.ToggleMeditationPacket;
 import net.minecraft.Util;
@@ -41,7 +42,7 @@ public final class CultivationScreen extends InkScreen {
         drawPreparation(g);
         drawStageScroll(g);
         button(g, 26, 204, 116, 20, "Эффекты  ›", mouseX, mouseY, true);
-        drawSpiritScroll(g, meditating, fill >= 1.0D);
+        drawSpiritScroll(g, meditating, fill >= 1.0D, mouseX, mouseY);
 
         button(g, BUTTON_X[0], BUTTON_Y, BUTTON_W, BUTTON_H,
                 meditating ? "Завершить медитацию" : "Начать медитацию", mouseX, mouseY, true);
@@ -101,19 +102,58 @@ public final class CultivationScreen extends InkScreen {
         text(g, "Поток Ци: " + ClientMeridianData.getFlowEfficiency() + "%", 84, 193, 116, PAPER, true);
     }
 
-    private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full) {
+    private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full, int mouseX, int mouseY) {
         text(g, "СОСТОЯНИЕ ДУХА", 396, 61, 116, GOLD, true);
         text(g, meditating ? "Медитация" : "Покой", 396, 80, 116, meditating ? 0xFF8FF0C8 : PAPER, true);
         text(g, "ДЛЯ ПРОРЫВА", 396, 106, 116, GOLD, true);
         condition(g, 126, "Полный запас Ци", full);
-        boolean realmTransition = ClientCultivationData.getMaxLevel() == 15
+        boolean qiRealmTransition = ClientCultivationData.getMaxLevel() == 15
                 && ClientCultivationData.getLevel() == 15;
+        boolean coreRealmTransition = ClientCultivationData.getStage().startsWith("Создание основы")
+                && ClientCultivationData.getLevel() == 3;
+        boolean realmTransition = qiRealmTransition || coreRealmTransition;
+        int requiredFlow = coreRealmTransition ? 80 : qiRealmTransition ? 70 : 0;
+        int requiredInjury = coreRealmTransition ? 15 : 25;
         condition(g, 144, realmTransition ? "Основа готова на 100%" : "Основа от 25%",
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
         int injury = ClientCultivationData.getCultivationInjury();
-        condition(g, 162, "Травма не выше 25%", injury <= 25);
-        text(g, "Покориться —", 396, 192, 116, MUTED, true);
-        text(g, "стать смертным.", 396, 204, 116, MUTED, true);
+        condition(g, 162, "Травма не выше " + requiredInjury + "%", injury <= requiredInjury);
+        drawInsightPanel(g, mouseX, mouseY);
+    }
+
+    private void drawInsightPanel(GuiGraphics g, int mouseX, int mouseY) {
+        text(g, "ПОСТИЖЕНИЕ", 396, 184, 116, GOLD, true);
+        if (!ClientCultivationData.hasRequiredInsight()) {
+            text(g, "Не требуется", 396, 202, 116, JADE, true);
+            return;
+        }
+
+        text(g, ClientCultivationData.getInsightTitle(), 396, 195, 116, PAPER, true);
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(
+                Component.literal(ClientCultivationData.getInsightDescription()), 116);
+        // Ограничиваем область описания свитка: длинные формулировки не заходят
+        // на шкалу практики и соседние элементы интерфейса.
+        g.enableScissor(340, 203, 456, 223);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            int lineWidth = font.width(lines.get(i));
+            g.drawString(font, lines.get(i), 396 - lineWidth / 2, 205 + i * 9, JADE);
+        }
+        g.disableScissor();
+        int progress = ClientCultivationData.getInsightProgress();
+        int required = ClientCultivationData.getInsightRequiredProgress();
+        if ("core_compression".equals(ClientCultivationData.getInsightId())) {
+            int phase = Math.min(3, progress / 20 + 1);
+            int phaseProgress = progress >= 60 ? 20 : progress % 20;
+            text(g, "Этап " + phase + "/3 · " + phaseProgress + "/20 сек", 396, 224, 116, JADE, true);
+        } else {
+            text(g, "Практика " + progress + "/" + required + " сек", 396, 224, 116, JADE, true);
+        }
+        boolean readyToConfirm = progress >= required && !ClientCultivationData.isInsightComplete();
+        String label = ClientCultivationData.isInsightComplete() ? "Постигнуто"
+                : readyToConfirm ? "Подтвердить"
+                : ClientCultivationData.isInsightActive() ? "Практика идёт" : "Начать практику";
+        button(g, 340, 232, 112, 12, label, mouseX, mouseY,
+                !ClientCultivationData.isInsightComplete() && (!ClientCultivationData.isInsightActive() || readyToConfirm));
     }
 
     private void condition(GuiGraphics g, int y, String label, boolean met) {
@@ -123,6 +163,15 @@ public final class CultivationScreen extends InkScreen {
 
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
+        if (inside(mouseX, mouseY, 340, 232, 112, 12)) {
+            if (ClientCultivationData.hasRequiredInsight() && !ClientCultivationData.isInsightComplete()
+                    && (!ClientCultivationData.isInsightActive()
+                    || ClientCultivationData.getInsightProgress() >= ClientCultivationData.getInsightRequiredProgress())) {
+                boolean confirm = ClientCultivationData.getInsightProgress() >= ClientCultivationData.getInsightRequiredProgress();
+                NetworkHandler.sendToServer(new InsightActionPacket(confirm));
+            }
+            return true;
+        }
         if (inside(mouseX, mouseY, 26, 204, 116, 20)) {
             minecraft.setScreen(new CultivationEffectsScreen());
             return true;
