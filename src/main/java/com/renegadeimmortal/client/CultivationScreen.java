@@ -126,10 +126,14 @@ public final class CultivationScreen extends InkScreen {
         text(g, ClientCultivationData.getInsightTitle(), 396, 195, 116, PAPER, true);
         java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(
                 Component.literal(ClientCultivationData.getInsightDescription()), 116);
+        // Ограничиваем область описания свитка: длинные формулировки не заходят
+        // на шкалу практики и соседние элементы интерфейса.
+        g.enableScissor(340, 203, 456, 223);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             int lineWidth = font.width(lines.get(i));
             g.drawString(font, lines.get(i), 396 - lineWidth / 2, 205 + i * 9, JADE);
         }
+        g.disableScissor();
         int progress = ClientCultivationData.getInsightProgress();
         int required = ClientCultivationData.getInsightRequiredProgress();
         text(g, "Практика " + progress + "/" + required, 396, 224, 116, JADE, true);
