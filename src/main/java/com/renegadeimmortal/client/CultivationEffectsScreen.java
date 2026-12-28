@@ -19,7 +19,9 @@ public final class CultivationEffectsScreen extends InkScreen {
     protected void drawCanvas(GuiGraphics g, int mouseX, int mouseY) {
         image(g, BACKGROUND, 0, 0, CANVAS_W, CANVAS_H);
 
-        int realm = ClientCultivationData.getMaxLevel() == 3 ? 1 : 0;
+        String currentStage = ClientCultivationData.getStage();
+        int realm = currentStage.startsWith("Формирование ядра") ? 2
+                : currentStage.startsWith("Создание основы") ? 1 : 0;
         int level = ClientCultivationData.getLevel();
         long maxQi = ClientCultivationData.getMaxQi();
         text(g, ClientCultivationData.getStage(), 240, 52, 300, PAPER, true);
@@ -36,11 +38,11 @@ public final class CultivationEffectsScreen extends InkScreen {
                 injury <= 25 ? JADE : 0xFFE0705C, true);
 
         text(g, "СЛЕДУЮЩАЯ СТУПЕНЬ", 364, 78, 180, GOLD, true);
-        if (realm == 1 && level >= 3) {
-            text(g, "Вершина пути", 364, 124, 180, PAPER, true);
-            text(g, "Следующие ступени", 364, 148, 180, MUTED, true);
-            text(g, "появятся в новых", 364, 160, 180, MUTED, true);
-            text(g, "версиях мода.", 364, 172, 180, MUTED, true);
+        if (realm >= 2 && level >= 3) {
+            text(g, "Вершина Формирования ядра", 364, 124, 180, PAPER, true);
+            text(g, "Дальнейшие сферы", 364, 148, 180, MUTED, true);
+            text(g, "будут открываться", 364, 160, 180, MUTED, true);
+            text(g, "в следующих этапах.", 364, 172, 180, MUTED, true);
         } else {
             boolean newRealm = realm == 0 && level >= 15;
             int nextRealm = newRealm ? 1 : realm;
@@ -96,7 +98,8 @@ public final class CultivationEffectsScreen extends InkScreen {
     private static String nextStageName(int realm, int level) {
         if (realm == 0) return "Сгущение Ци — " + level + "-й уровень";
         String[] names = {"", "Начальная ступень", "Средняя ступень", "Поздняя ступень"};
-        return "Создание основы — " + names[Math.max(1, Math.min(3, level))];
+        String realmName = realm >= 2 ? "Формирование ядра" : "Создание основы";
+        return realmName + " — " + names[Math.max(1, Math.min(3, level))];
     }
 
     @Override
