@@ -165,7 +165,7 @@ public final class ModCommands {
         player.sendSystemMessage(Component.literal("§6Требуемое постижение: §e" + CultivationInsightData.title(id)));
         player.sendSystemMessage(Component.literal("§7" + CultivationInsightData.description(id)));
         player.sendSystemMessage(Component.literal("§bПрогресс практики: "
-                + CultivationInsightData.getProgress(player, id) + "/" + CultivationInsightData.getRequiredProgress()));
+                + CultivationInsightData.getProgress(player, id) + "/" + CultivationInsightData.getRequiredProgress(id)));
         player.sendSystemMessage(Component.literal(CultivationInsightData.isComplete(player, id)
                 ? "§aПостижение подтверждено."
                 : "§eНачните: /cultivation insight practice " + id
