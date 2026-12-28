@@ -14,7 +14,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, int maxLevel, int cultivationInjury, boolean meditating, int preparation, int[] meridianIntegrity, int[] meridianBlockage, int flowEfficiency, String insightId, String insightTitle, int insightProgress, int insightRequiredProgress, boolean insightComplete, boolean insightActive) {
+public record SyncCultivationPacket(long qi, long maxQi, String stage, int level, int maxLevel, int cultivationInjury, boolean meditating, int preparation, int[] meridianIntegrity, int[] meridianBlockage, int flowEfficiency, String insightId, String insightTitle, String insightDescription, int insightProgress, int insightRequiredProgress, boolean insightComplete, boolean insightActive) {
     public static SyncCultivationPacket from(ServerPlayer player) {
         int count = MeridianData.CHANNELS.length * MeridianData.SEGMENTS.length;
         int[] integrity = new int[count];
@@ -43,6 +43,8 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 CultivationInsightData.requiredFor(player),
                 CultivationInsightData.requiredFor(player).isEmpty() ? ""
                         : CultivationInsightData.title(CultivationInsightData.requiredFor(player)),
+                CultivationInsightData.requiredFor(player).isEmpty() ? ""
+                        : CultivationInsightData.description(CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.getProgress(player, CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.getRequiredProgress(),
                 !CultivationInsightData.requiredFor(player).isEmpty()
@@ -66,6 +68,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         buffer.writeVarInt(packet.flowEfficiency);
         buffer.writeUtf(packet.insightId, 64);
         buffer.writeUtf(packet.insightTitle, 128);
+        buffer.writeUtf(packet.insightDescription, 256);
         buffer.writeVarInt(packet.insightProgress);
         buffer.writeVarInt(packet.insightRequiredProgress);
         buffer.writeBoolean(packet.insightComplete);
@@ -77,6 +80,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 buffer.readLong(),
                 buffer.readLong(),
                 buffer.readUtf(128),
+                buffer.readUtf(256),
                 buffer.readVarInt(),
                 buffer.readVarInt(),
                 buffer.readVarInt(),
@@ -104,7 +108,7 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientCultivationData.update(
-                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.maxLevel, packet.cultivationInjury, packet.meditating, packet.preparation, packet.insightId, packet.insightTitle, packet.insightProgress, packet.insightRequiredProgress, packet.insightComplete, packet.insightActive)));
+                        packet.qi, packet.maxQi, packet.stage, packet.level, packet.maxLevel, packet.cultivationInjury, packet.meditating, packet.preparation, packet.insightId, packet.insightTitle, packet.insightDescription, packet.insightProgress, packet.insightRequiredProgress, packet.insightComplete, packet.insightActive)));
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ClientMeridianData.update(packet.meridianIntegrity, packet.meridianBlockage, packet.flowEfficiency)));
         context.setPacketHandled(true);
