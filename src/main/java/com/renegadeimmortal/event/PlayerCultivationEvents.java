@@ -65,7 +65,7 @@ public final class PlayerCultivationEvents {
         boolean insightReady = CultivationInsightData.tickPractice(player);
         if (insightReady) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "§6Практика завершена. Осмыслите результат командой §e/cultivation insight confirm"));
+                    "§6Практика завершена. Подтвердите постижение в книге культивации или командой §e/cultivation insight confirm"));
         }
         if (PlayerCultivationData.tickBreakthroughPreparation(player)) {
             PlayerCultivationData.addBreakthroughPreparation(player, 5);
