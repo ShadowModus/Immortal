@@ -42,7 +42,7 @@ public final class CultivationScreen extends InkScreen {
         drawPreparation(g);
         drawStageScroll(g);
         button(g, 26, 204, 116, 20, "Эффекты  ›", mouseX, mouseY, true);
-        drawSpiritScroll(g, meditating, fill >= 1.0D);
+        drawSpiritScroll(g, meditating, fill >= 1.0D, mouseX, mouseY);
 
         button(g, BUTTON_X[0], BUTTON_Y, BUTTON_W, BUTTON_H,
                 meditating ? "Завершить медитацию" : "Начать медитацию", mouseX, mouseY, true);
@@ -102,7 +102,7 @@ public final class CultivationScreen extends InkScreen {
         text(g, "Поток Ци: " + ClientMeridianData.getFlowEfficiency() + "%", 84, 193, 116, PAPER, true);
     }
 
-    private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full) {
+    private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full, int mouseX, int mouseY) {
         text(g, "СОСТОЯНИЕ ДУХА", 396, 61, 116, GOLD, true);
         text(g, meditating ? "Медитация" : "Покой", 396, 80, 116, meditating ? 0xFF8FF0C8 : PAPER, true);
         text(g, "ДЛЯ ПРОРЫВА", 396, 106, 116, GOLD, true);
@@ -123,18 +123,21 @@ public final class CultivationScreen extends InkScreen {
             return;
         }
 
-        text(g, ClientCultivationData.getInsightTitle(), 396, 196, 116, PAPER, true);
+        text(g, ClientCultivationData.getInsightTitle(), 396, 195, 116, PAPER, true);
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(
+                Component.literal(ClientCultivationData.getInsightDescription()), 116);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            int lineWidth = font.width(lines.get(i));
+            g.drawString(font, lines.get(i), 396 - lineWidth / 2, 205 + i * 9, JADE);
+        }
         int progress = ClientCultivationData.getInsightProgress();
         int required = ClientCultivationData.getInsightRequiredProgress();
-        text(g, "Практика " + progress + "/" + required, 396, 208, 116, JADE, true);
-        for (int i = 0; i < 12; i++) {
-            node(g, 347 + i * 9, 219, progress * 12 / required > i ? 0xFF8FD9D0 : 0xFF343A52);
-        }
+        text(g, "Практика " + progress + "/" + required, 396, 224, 116, JADE, true);
         boolean readyToConfirm = progress >= required && !ClientCultivationData.isInsightComplete();
         String label = ClientCultivationData.isInsightComplete() ? "Постигнуто"
                 : readyToConfirm ? "Подтвердить"
                 : ClientCultivationData.isInsightActive() ? "Практика идёт" : "Начать практику";
-        button(g, 340, 226, 112, 16, label, mouseX, mouseY,
+        button(g, 340, 232, 112, 12, label, mouseX, mouseY,
                 !ClientCultivationData.isInsightComplete() && (!ClientCultivationData.isInsightActive() || readyToConfirm));
     }
 
@@ -145,7 +148,7 @@ public final class CultivationScreen extends InkScreen {
 
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
-        if (inside(mouseX, mouseY, 340, 226, 112, 16)) {
+        if (inside(mouseX, mouseY, 340, 232, 112, 12)) {
             if (ClientCultivationData.hasRequiredInsight() && !ClientCultivationData.isInsightComplete()
                     && (!ClientCultivationData.isInsightActive()
                     || ClientCultivationData.getInsightProgress() >= ClientCultivationData.getInsightRequiredProgress())) {
