@@ -34,7 +34,9 @@ public final class VfxShapes {
     /** Успешный прорыв. t — доля от всей длительности, stage — новый уровень 1..15. */
     public static void breakthrough(Sink out, View view, float t, int stage, boolean foundation) {
         float grade = foundation ? 1.0F : Math.max(1, Math.min(15, stage)) / 15.0F;
-        float size = foundation ? 3.6F : 1.25F + grade * 1.25F;
+        // Увеличенный радиус сцены: печать должна читаться вокруг всего культиватора,
+        // а не выглядеть маленьким декоративным кругом под ногами.
+        float size = foundation ? 6.4F : 1.8F + grade * 2.0F;
         float[] main = foundation ? VIOLET : CYAN;
         float[] accent = foundation || stage >= 11 ? GOLD : WHITE;
 
@@ -49,7 +51,7 @@ public final class VfxShapes {
 
         // 2. Ци мира стекается в даньтянь.
         if (t < 0.47F) {
-            int streams = foundation ? 56 : 14 + stage * 2;
+            int streams = foundation ? 72 : 18 + stage * 2;
             inflow(out, streams, size * 1.35F, t / 0.45F, main, fade);
         }
 
@@ -59,8 +61,8 @@ public final class VfxShapes {
         core(out, view, coreRadius, t * 14.0F, main, accent, fade);
 
         // 4. Спирали вокруг тела.
-        int strands = foundation ? 3 : stage <= 5 ? 1 : stage <= 10 ? 2 : 3;
-        float height = (foundation ? 4.2F : 1.9F + grade) * smooth(0.12F, 0.55F, t);
+        int strands = foundation ? 4 : stage <= 5 ? 2 : stage <= 10 ? 3 : 4;
+        float height = (foundation ? 7.5F : 3.0F + grade * 2.2F) * smooth(0.12F, 0.55F, t);
         for (int i = 0; i < strands; i++) {
             float phase = t * (foundation ? 22.0F : 17.0F) + i * TAU / strands;
             helix(out, size * 0.34F, height, phase, i % 2 == 0 ? main : accent, fade * 0.9F);
@@ -68,8 +70,8 @@ public final class VfxShapes {
 
         // 5. Прорыв: столп света, ударные волны и вспышка.
         if (t >= 0.43F) {
-            float pillarHeight = (foundation ? 40.0F : 4.0F + grade * 9.0F) * smooth(0.43F, 0.53F, t);
-            float pillarRadius = (foundation ? 0.62F : 0.18F + grade * 0.22F) * (1.0F - 0.8F * after);
+            float pillarHeight = (foundation ? 72.0F : 7.0F + grade * 15.0F) * smooth(0.43F, 0.53F, t);
+            float pillarRadius = (foundation ? 1.25F : 0.30F + grade * 0.38F) * (1.0F - 0.8F * after);
             float power = fade * (1.0F - 0.65F * after) * (view.insideBody() ? 0.35F : 1.0F);
             pillar(out, pillarRadius, pillarHeight, t * 9.0F, main, power);
 
@@ -77,9 +79,9 @@ public final class VfxShapes {
             for (int i = 0; i < waves; i++) {
                 float w = (t - 0.44F - i * 0.07F) / 0.26F;
                 if (w <= 0.0F || w >= 1.0F) continue;
-                float radius = 0.3F + size * 1.9F * (1.0F - (1.0F - w) * (1.0F - w));
-                band(out, radius, 0.10F, 0.22F * (1.0F - w) + 0.02F, main, 1.0F - w);
-                dome(out, radius * 0.8F, i % 2 == 0 ? main : accent, (1.0F - w) * 0.35F);
+                float radius = 0.5F + size * 2.6F * (1.0F - (1.0F - w) * (1.0F - w));
+                band(out, radius, 0.10F, 0.34F * (1.0F - w) + 0.035F, main, 1.0F - w);
+                dome(out, radius * 1.05F, i % 2 == 0 ? main : accent, (1.0F - w) * 0.42F);
             }
             float flash = smooth(0.43F, 0.46F, t) * (1.0F - smooth(0.46F, 0.60F, t));
             if (flash > 0.01F && !view.insideBody()) {
