@@ -39,6 +39,9 @@ public final class ModCommands {
                                                 context.getSource().getPlayerOrException())))
                                 .then(Commands.literal("core")
                                         .executes(context -> testCoreFormation(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("foundation3")
+                                        .executes(context -> testFoundationThirdStage(
                                                 context.getSource().getPlayerOrException()))))
                         .then(Commands.literal("insight")
                                 .then(Commands.literal("status")
@@ -139,6 +142,23 @@ public final class ModCommands {
         return 0;
     }
 
+
+    /** Developer-only setup: moves a Foundation Establishment cultivator to its third stage. */
+    private static int testFoundationThirdStage(ServerPlayer player) {
+        if (PlayerCultivationData.getRealmIndex(player) != 1) {
+            player.sendSystemMessage(Component.literal("§eСначала перейдите в Создание основы."));
+            return 0;
+        }
+        if (!PlayerCultivationData.forceFoundationThirdStageForTesting(player)) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        NetworkHandler.sync(player);
+        player.sendSystemMessage(Component.literal("§dТестовая ступень установлена: §e"
+                + PlayerCultivationData.getStage(player)
+                + "§d. Теперь можно проверить три фазы постижения и переход к Формированию ядра."));
+        return Command.SINGLE_SUCCESS;
+    }
 
     /** Developer-only test: skips straight to the first Core Formation stage. */
     private static int testCoreFormation(ServerPlayer player) {
