@@ -359,6 +359,19 @@ public final class PlayerCultivationData {
         return BreakthroughResult.SUCCESS;
     }
 
+    /** Developer-only test setup: set Foundation Establishment to its final stage. */
+    public static boolean forceFoundationThirdStageForTesting(ServerPlayer player) {
+        CompoundTag data = getData(player);
+        if (data.getLong(BREAKTHROUGH_LOCK_UNTIL_KEY) > player.level().getGameTime()) return false;
+        if (getRealmIndex(player) != 1) return false;
+        data.putBoolean(MEDITATING_KEY, false);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
+        data.putInt(LEVEL_KEY, 3);
+        resetBreakthroughPreparation(player);
+        return true;
+    }
+
     /** Developer-only test: force the Foundation Establishment -> Core Formation transition. */
     public static BreakthroughResult forceCoreFormationForTesting(ServerPlayer player) {
         CompoundTag data = getData(player);
