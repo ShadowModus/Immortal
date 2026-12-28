@@ -41,7 +41,8 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 blockage,
                 MeridianData.getFlowEfficiencyPercent(player),
                 CultivationInsightData.requiredFor(player),
-                CultivationInsightData.title(CultivationInsightData.requiredFor(player)),
+                CultivationInsightData.requiredFor(player).isEmpty() ? ""
+                        : CultivationInsightData.title(CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.getProgress(player, CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.getRequiredProgress(),
                 !CultivationInsightData.requiredFor(player).isEmpty()
