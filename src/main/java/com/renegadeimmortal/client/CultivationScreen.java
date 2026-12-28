@@ -2,6 +2,7 @@ package com.renegadeimmortal.client;
 
 import com.mojang.math.Axis;
 import com.renegadeimmortal.network.BreakthroughPacket;
+import com.renegadeimmortal.network.InsightActionPacket;
 import com.renegadeimmortal.network.NetworkHandler;
 import com.renegadeimmortal.network.ToggleMeditationPacket;
 import net.minecraft.Util;
@@ -112,8 +113,29 @@ public final class CultivationScreen extends InkScreen {
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
         int injury = ClientCultivationData.getCultivationInjury();
         condition(g, 162, "Травма не выше 25%", injury <= 25);
-        text(g, "Покориться —", 396, 192, 116, MUTED, true);
-        text(g, "стать смертным.", 396, 204, 116, MUTED, true);
+        drawInsightPanel(g, mouseX, mouseY);
+    }
+
+    private void drawInsightPanel(GuiGraphics g, int mouseX, int mouseY) {
+        text(g, "ПОСТИЖЕНИЕ", 396, 184, 116, GOLD, true);
+        if (!ClientCultivationData.hasRequiredInsight()) {
+            text(g, "Не требуется", 396, 202, 116, JADE, true);
+            return;
+        }
+
+        text(g, ClientCultivationData.getInsightTitle(), 396, 196, 116, PAPER, true);
+        int progress = ClientCultivationData.getInsightProgress();
+        int required = ClientCultivationData.getInsightRequiredProgress();
+        text(g, "Практика " + progress + "/" + required, 396, 208, 116, JADE, true);
+        for (int i = 0; i < 12; i++) {
+            node(g, 347 + i * 9, 219, progress * 12 / required > i ? 0xFF8FD9D0 : 0xFF343A52);
+        }
+        boolean readyToConfirm = progress >= required && !ClientCultivationData.isInsightComplete();
+        String label = ClientCultivationData.isInsightComplete() ? "Постигнуто"
+                : readyToConfirm ? "Подтвердить"
+                : ClientCultivationData.isInsightActive() ? "Практика идёт" : "Начать практику";
+        button(g, 340, 226, 112, 16, label, mouseX, mouseY,
+                !ClientCultivationData.isInsightComplete() && (!ClientCultivationData.isInsightActive() || readyToConfirm));
     }
 
     private void condition(GuiGraphics g, int y, String label, boolean met) {
@@ -123,6 +145,15 @@ public final class CultivationScreen extends InkScreen {
 
     @Override
     protected boolean clickCanvas(int mouseX, int mouseY) {
+        if (inside(mouseX, mouseY, 340, 226, 112, 16)) {
+            if (ClientCultivationData.hasRequiredInsight() && !ClientCultivationData.isInsightComplete()
+                    && (!ClientCultivationData.isInsightActive()
+                    || ClientCultivationData.getInsightProgress() >= ClientCultivationData.getInsightRequiredProgress())) {
+                boolean confirm = ClientCultivationData.getInsightProgress() >= ClientCultivationData.getInsightRequiredProgress();
+                NetworkHandler.sendToServer(new InsightActionPacket(confirm));
+            }
+            return true;
+        }
         if (inside(mouseX, mouseY, 26, 204, 116, 20)) {
             minecraft.setScreen(new CultivationEffectsScreen());
             return true;
