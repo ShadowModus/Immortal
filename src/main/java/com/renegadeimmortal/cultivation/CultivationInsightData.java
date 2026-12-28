@@ -159,7 +159,7 @@ public final class CultivationInsightData {
             long qi = PlayerCultivationData.getQi(player);
             long maxQi = PlayerCultivationData.getMaxQi(player);
             if (phase == 1 && (flow < 80 || injury > 15)) return false;
-            if (phase == 2 && (flow < 85 || injury > 10 || qi < maxQi * 3L / 4L)) return false;
+            if (phase == 2 && (flow < 85 || injury > 10 || qi < maxQi - maxQi / 4L)) return false;
             if (phase == 3 && (flow < 90 || injury > 5 || qi < maxQi)) return false;
         } else {
             // Later profiles are intentionally unavailable until their realm mechanics are implemented.
