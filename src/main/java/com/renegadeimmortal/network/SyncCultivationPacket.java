@@ -44,9 +44,9 @@ public record SyncCultivationPacket(long qi, long maxQi, String stage, int level
                 CultivationInsightData.requiredFor(player).isEmpty() ? ""
                         : CultivationInsightData.title(CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.requiredFor(player).isEmpty() ? ""
-                        : CultivationInsightData.description(CultivationInsightData.requiredFor(player)),
+                        : CultivationInsightData.practiceDescription(player, CultivationInsightData.requiredFor(player)),
                 CultivationInsightData.getProgress(player, CultivationInsightData.requiredFor(player)),
-                CultivationInsightData.getRequiredProgress(),
+                CultivationInsightData.getRequiredProgress(CultivationInsightData.requiredFor(player)),
                 !CultivationInsightData.requiredFor(player).isEmpty()
                         && CultivationInsightData.isComplete(player, CultivationInsightData.requiredFor(player)),
                 !CultivationInsightData.requiredFor(player).isEmpty()
