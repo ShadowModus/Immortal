@@ -11,6 +11,7 @@ public final class ClientCultivationData {
     private static int preparation;
     private static String insightId = "";
     private static String insightTitle = "";
+    private static String insightDescription = "";
     private static int insightProgress;
     private static int insightRequiredProgress = 60;
     private static boolean insightComplete;
@@ -19,7 +20,7 @@ public final class ClientCultivationData {
     private ClientCultivationData() {
     }
 
-    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, int newMaxLevel, int newCultivationInjury, boolean newMeditating, int newPreparation, String newInsightId, String newInsightTitle, int newInsightProgress, int newInsightRequiredProgress, boolean newInsightComplete, boolean newInsightActive) {
+    public static void update(long newQi, long newMaxQi, String newStage, int newLevel, int newMaxLevel, int newCultivationInjury, boolean newMeditating, int newPreparation, String newInsightId, String newInsightTitle, String newInsightDescription, int newInsightProgress, int newInsightRequiredProgress, boolean newInsightComplete, boolean newInsightActive) {
         qi = Math.max(0L, newQi);
         maxQi = Math.max(1L, newMaxQi);
         stage = newStage == null || newStage.isBlank() ? "Смертный" : newStage;
@@ -30,6 +31,7 @@ public final class ClientCultivationData {
         preparation = Math.max(0, Math.min(100, newPreparation));
         insightId = newInsightId == null ? "" : newInsightId;
         insightTitle = newInsightTitle == null ? "" : newInsightTitle;
+        insightDescription = newInsightDescription == null ? "" : newInsightDescription;
         insightRequiredProgress = Math.max(1, newInsightRequiredProgress);
         insightProgress = Math.max(0, Math.min(insightRequiredProgress, newInsightProgress));
         insightComplete = newInsightComplete;
@@ -78,6 +80,7 @@ public final class ClientCultivationData {
 
     public static String getInsightId() { return insightId; }
     public static String getInsightTitle() { return insightTitle; }
+    public static String getInsightDescription() { return insightDescription; }
     public static int getInsightProgress() { return insightProgress; }
     public static int getInsightRequiredProgress() { return insightRequiredProgress; }
     public static boolean isInsightComplete() { return insightComplete; }
