@@ -36,6 +36,9 @@ public final class ModCommands {
                                                 context.getSource().getPlayerOrException())))
                                 .then(Commands.literal("micro")
                                         .executes(context -> testMicroBreakthrough(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("core")
+                                        .executes(context -> testCoreFormation(
                                                 context.getSource().getPlayerOrException()))))
                         .then(Commands.literal("insight")
                                 .then(Commands.literal("status")
@@ -136,6 +139,25 @@ public final class ModCommands {
         return 0;
     }
 
+
+    /** Developer-only test: skips straight to the first Core Formation stage. */
+    private static int testCoreFormation(ServerPlayer player) {
+        BreakthroughResult result = PlayerCultivationData.forceCoreFormationForTesting(player);
+        if (result == BreakthroughResult.SUCCESS) {
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(Component.literal(
+                    "§dТестовый переход выполнен: §e" + PlayerCultivationData.getStage(player)
+                            + "§d. Условия и постижение пропущены; проигрывается эффект перехода сферы."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (result == BreakthroughResult.BREAKTHROUGH_IN_PROGRESS) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal(
+                "§eКоманда доступна только на поздней ступени Создания основы (3-я ступень)."));
+        return 0;
+    }
 
     /** Developer-only test: instantly advances one Qi Condensation micro-stage. */
     private static int testMicroBreakthrough(ServerPlayer player) {
