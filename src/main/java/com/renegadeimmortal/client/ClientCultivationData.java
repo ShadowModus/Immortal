@@ -67,12 +67,16 @@ public final class ClientCultivationData {
     }
 
     public static boolean canBreakthrough() {
-        boolean realmTransition = (maxLevel == 15 && level == 15)
-                || (maxLevel == 3 && level == 3 && stage.startsWith("Создание основы"));
+        boolean qiRealmTransition = maxLevel == 15 && level == 15;
+        boolean coreRealmTransition = maxLevel == 3 && level == 3 && stage.startsWith("Создание основы");
+        boolean realmTransition = qiRealmTransition || coreRealmTransition;
         int requiredPreparation = realmTransition ? 100 : 25;
+        int requiredFlow = coreRealmTransition ? 80 : 70;
+        int requiredInjury = coreRealmTransition ? 15 : 25;
         boolean hasNextStep = level < maxLevel || realmTransition;
         return qi >= maxQi && hasNextStep && preparation >= requiredPreparation
-                && (!realmTransition || (ClientMeridianData.getFlowEfficiency() >= 70 && cultivationInjury <= 25));
+                && (!realmTransition || (ClientMeridianData.getFlowEfficiency() >= requiredFlow
+                && cultivationInjury <= requiredInjury));
     }
 
     public static int getCultivationInjury() {
