@@ -107,12 +107,19 @@ public final class CultivationScreen extends InkScreen {
         text(g, meditating ? "Медитация" : "Покой", 396, 80, 116, meditating ? 0xFF8FF0C8 : PAPER, true);
         text(g, "ДЛЯ ПРОРЫВА", 396, 106, 116, GOLD, true);
         condition(g, 126, "Полный запас Ци", full);
-        boolean realmTransition = ClientCultivationData.getMaxLevel() == 15
+        boolean qiRealmTransition = ClientCultivationData.getMaxLevel() == 15
                 && ClientCultivationData.getLevel() == 15;
+        boolean coreRealmTransition = ClientCultivationData.getStage().startsWith("Создание основы")
+                && ClientCultivationData.getLevel() == 3;
+        boolean realmTransition = qiRealmTransition || coreRealmTransition;
+        int requiredFlow = coreRealmTransition ? 80 : qiRealmTransition ? 70 : 0;
+        int requiredInjury = coreRealmTransition ? 15 : 25;
         condition(g, 144, realmTransition ? "Основа готова на 100%" : "Основа от 25%",
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));
         int injury = ClientCultivationData.getCultivationInjury();
-        condition(g, 162, "Травма не выше 25%", injury <= 25);
+        condition(g, 162, "Травма не выше " + requiredInjury + "%", injury <= requiredInjury);
+        if (realmTransition) condition(g, 174, "Поток меридианов от " + requiredFlow + "%",
+                ClientMeridianData.getFlowEfficiency() >= requiredFlow);
         drawInsightPanel(g, mouseX, mouseY);
     }
 
@@ -136,7 +143,13 @@ public final class CultivationScreen extends InkScreen {
         g.disableScissor();
         int progress = ClientCultivationData.getInsightProgress();
         int required = ClientCultivationData.getInsightRequiredProgress();
-        text(g, "Практика " + progress + "/" + required, 396, 224, 116, JADE, true);
+        if ("core_compression".equals(ClientCultivationData.getInsightId())) {
+            int phase = Math.min(3, progress / 20 + 1);
+            int phaseProgress = progress >= 60 ? 20 : progress % 20;
+            text(g, "Этап " + phase + "/3 · " + phaseProgress + "/20 сек", 396, 224, 116, JADE, true);
+        } else {
+            text(g, "Практика " + progress + "/" + required + " сек", 396, 224, 116, JADE, true);
+        }
         boolean readyToConfirm = progress >= required && !ClientCultivationData.isInsightComplete();
         String label = ClientCultivationData.isInsightComplete() ? "Постигнуто"
                 : readyToConfirm ? "Подтвердить"
