@@ -33,6 +33,9 @@ public final class ModCommands {
                                 .requires(source -> source.hasPermission(2))
                                 .then(Commands.literal("foundation")
                                         .executes(context -> testFoundationBreakthrough(
+                                                context.getSource().getPlayerOrException())))
+                                .then(Commands.literal("micro")
+                                        .executes(context -> testMicroBreakthrough(
                                                 context.getSource().getPlayerOrException()))))
                         .then(Commands.literal("insight")
                                 .then(Commands.literal("status")
@@ -133,6 +136,25 @@ public final class ModCommands {
         return 0;
     }
 
+
+    /** Developer-only test: instantly advances one Qi Condensation micro-stage. */
+    private static int testMicroBreakthrough(ServerPlayer player) {
+        BreakthroughResult result = PlayerCultivationData.forceMicroBreakthroughForTesting(player);
+        if (result == BreakthroughResult.SUCCESS) {
+            NetworkHandler.sync(player);
+            player.sendSystemMessage(Component.literal(
+                    "§dТестовый микро-прорыв выполнен: §e" + PlayerCultivationData.getStage(player)
+                            + "§d. Условия и расход Ци пропущены; проигрывается обычная анимация микро-прорыва."));
+            return Command.SINGLE_SUCCESS;
+        }
+        if (result == BreakthroughResult.BREAKTHROUGH_IN_PROGRESS) {
+            player.sendSystemMessage(Component.literal("§eДождитесь завершения текущей анимации прорыва."));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal(
+                "§eКоманда micro работает только на ступенях Сгущения Ци с 0-го по 14-й уровень. Для перехода на Создание основы используйте §d/cultivation testbreakthrough foundation§e."));
+        return 0;
+    }
 
     private static int showInsight(ServerPlayer player) {
         String id = CultivationInsightData.requiredFor(player);
