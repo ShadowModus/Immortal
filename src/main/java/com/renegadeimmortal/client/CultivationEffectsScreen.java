@@ -44,7 +44,8 @@ public final class CultivationEffectsScreen extends InkScreen {
             text(g, "будут открываться", 364, 160, 180, MUTED, true);
             text(g, "в следующих этапах.", 364, 172, 180, MUTED, true);
         } else {
-            boolean newRealm = realm == 0 && level >= 15;
+            boolean newRealm = (realm == 0 && level >= 15)
+                    || (realm == 1 && level >= 3);
             int nextRealm = newRealm ? 1 : realm;
             int nextLevel = newRealm ? 1 : level + 1;
             int nextDamage = damageBonus(nextRealm, nextLevel);
