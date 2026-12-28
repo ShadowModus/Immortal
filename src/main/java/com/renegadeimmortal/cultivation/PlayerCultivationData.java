@@ -359,6 +359,26 @@ public final class PlayerCultivationData {
         return BreakthroughResult.SUCCESS;
     }
 
+    /** Developer-only test: force the Foundation Establishment -> Core Formation transition. */
+    public static BreakthroughResult forceCoreFormationForTesting(ServerPlayer player) {
+        CompoundTag data = getData(player);
+        if (data.getLong(BREAKTHROUGH_LOCK_UNTIL_KEY) > player.level().getGameTime()) {
+            return BreakthroughResult.BREAKTHROUGH_IN_PROGRESS;
+        }
+        if (getRealmIndex(player) != 1 || getCultivationLevel(player) < 3) {
+            return BreakthroughResult.CULTIVATION_LIMIT;
+        }
+        data.putBoolean(MEDITATING_KEY, false);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
+        data.putInt(REALM_KEY, 2);
+        data.putInt(LEVEL_KEY, 1);
+        resetBreakthroughPreparation(player);
+        data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, player.level().getGameTime() + 190L);
+        BreakthroughEffects.start(player, 1, 3, true, true);
+        return BreakthroughResult.SUCCESS;
+    }
+
     /**
      * Developer-only test command: advances exactly one Qi Condensation micro-stage.
      * Skips Qi, preparation, insight, meridian and success-chance checks, but preserves
