@@ -353,6 +353,31 @@ public final class PlayerCultivationData {
         return BreakthroughResult.SUCCESS;
     }
 
+    /**
+     * Developer-only test command: advances exactly one Qi Condensation micro-stage.
+     * Skips Qi, preparation, insight, meridian and success-chance checks, but preserves
+     * the normal breakthrough VFX and animation lock so each stage can be inspected.
+     */
+    public static BreakthroughResult forceMicroBreakthroughForTesting(ServerPlayer player) {
+        CompoundTag data = getData(player);
+        if (data.getLong(BREAKTHROUGH_LOCK_UNTIL_KEY) > player.level().getGameTime()) {
+            return BreakthroughResult.BREAKTHROUGH_IN_PROGRESS;
+        }
+        if (getRealmIndex(player) != 0 || getCultivationLevel(player) >= MAX_QI_CONDENSATION_LEVEL) {
+            return BreakthroughResult.CULTIVATION_LIMIT;
+        }
+
+        int currentLevel = getCultivationLevel(player);
+        data.putBoolean(MEDITATING_KEY, false);
+        data.putInt(MEDITATION_TICKS_KEY, 0);
+        data.putBoolean(MEDITATION_POSITION_SET_KEY, false);
+        data.putInt(LEVEL_KEY, currentLevel + 1);
+        resetBreakthroughPreparation(player);
+        data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, player.level().getGameTime() + 140L);
+        BreakthroughEffects.start(player, 0, currentLevel, false, true);
+        return BreakthroughResult.SUCCESS;
+    }
+
     public static long getMeditationQiGain(Player player, long baseGain) {
         if (baseGain <= 0) return 0L;
         int flow = MeridianData.getFlowEfficiencyPercent(player);
