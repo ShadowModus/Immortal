@@ -80,11 +80,11 @@ public final class PlayerCultivationData {
     }
 
     public static int getRealmIndex(Player player) {
-        return Math.max(0, Math.min(1, getData(player).getInt(REALM_KEY)));
+        return Math.max(0, Math.min(2, getData(player).getInt(REALM_KEY)));
     }
 
     public static int getCultivationLevel(Player player) {
-        int max = getRealmIndex(player) == 0 ? MAX_QI_CONDENSATION_LEVEL : 3;
+        int max = getMaxCultivationLevel(player);
         return Math.max(0, Math.min(max, getData(player).getInt(LEVEL_KEY)));
     }
 
@@ -94,7 +94,8 @@ public final class PlayerCultivationData {
 
     public static long getMaxQi(Player player) {
         long base = ModConfig.MAX_QI.get();
-        return getRealmIndex(player) == 0 ? base : (base > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : base * 3L);
+        long multiplier = getRealmIndex(player) == 0 ? 1L : getRealmIndex(player) == 1 ? 3L : 9L;
+        return base > Long.MAX_VALUE / multiplier ? Long.MAX_VALUE : base * multiplier;
     }
 
     public static String getStage(Player player) {
@@ -102,21 +103,24 @@ public final class PlayerCultivationData {
         int level = getCultivationLevel(player);
         if (realm == 0) return level == 0 ? "Смертный" : "Сгущение Ци — " + level + "-й уровень";
         String[] names = {"", "Начальная ступень", "Средняя ступень", "Поздняя ступень"};
-        return "Создание основы — " + names[Math.max(1, Math.min(3, level))];
+        if (realm == 1) return "Создание основы — " + names[Math.max(1, Math.min(3, level))];
+        return "Формирование ядра — " + names[Math.max(1, Math.min(3, level))];
     }
 
     public static double getCombatDamageMultiplier(Player player) {
         int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
         if (realm == 0) return 1.0D + level * 0.01D;
-        return 1.15D + Math.max(0, level - 1) * 0.05D;
+        if (realm == 1) return 1.15D + Math.max(0, level - 1) * 0.05D;
+        return 1.35D + Math.max(0, level - 1) * 0.08D;
     }
 
     public static float getDamageReduction(Player player) {
         int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
         if (realm == 0) return Math.min(0.075F, level * 0.005F);
-        return Math.min(0.16F, 0.10F + Math.max(0, level - 1) * 0.03F);
+        if (realm == 1) return Math.min(0.16F, 0.10F + Math.max(0, level - 1) * 0.03F);
+        return Math.min(0.22F, 0.16F + Math.max(0, level - 1) * 0.03F);
     }
 
     public static boolean isMeditating(Player player) {
@@ -263,17 +267,19 @@ public final class PlayerCultivationData {
         int realm = getRealmIndex(player);
         int level = getCultivationLevel(player);
         int maxLevel = getMaxCultivationLevel(player);
-        if (realm == 1 && level >= maxLevel) return BreakthroughResult.CULTIVATION_LIMIT;
+        if (realm >= 2 && level >= maxLevel) return BreakthroughResult.CULTIVATION_LIMIT;
         if (!CultivationInsightData.isReadyForNextBreakthrough(player)) return BreakthroughResult.INSIGHT_REQUIRED;
 
         long requiredQi = getMaxQi(player);
         if (getQi(player) < requiredQi) return BreakthroughResult.INSUFFICIENT_QI;
-        boolean enteringFoundation = realm == 0 && level >= MAX_QI_CONDENSATION_LEVEL;
-        int requiredPreparation = enteringFoundation ? MAX_BREAKTHROUGH_PREPARATION : MIN_BREAKTHROUGH_PREPARATION;
+        boolean enteringRealm = (realm == 0 && level >= MAX_QI_CONDENSATION_LEVEL)
+                || (realm == 1 && level >= 3);
+        int requiredPreparation = enteringRealm ? MAX_BREAKTHROUGH_PREPARATION : MIN_BREAKTHROUGH_PREPARATION;
         if (getBreakthroughPreparation(player) < requiredPreparation) return BreakthroughResult.INSUFFICIENT_PREPARATION;
 
         int meridianHealth = MeridianData.getFlowEfficiencyPercent(player);
-        if (enteringFoundation && (meridianHealth < 70 || getCultivationInjury(player) > 25)) {
+        if (enteringRealm && (meridianHealth < (realm == 0 ? 70 : 80)
+                || getCultivationInjury(player) > (realm == 0 ? 25 : 15))) {
             return BreakthroughResult.INSUFFICIENT_MERIDIAN_QUALITY;
         }
         int injury = getCultivationInjury(player);
@@ -294,17 +300,17 @@ public final class PlayerCultivationData {
 
         if (player.getRandom().nextDouble() < successChance / 100.0D) {
             data.putLong(QI_KEY, data.getLong(QI_KEY) - requiredQi);
-            if (enteringFoundation) {
-                data.putInt(REALM_KEY, 1);
+            if (enteringRealm) {
+                data.putInt(REALM_KEY, realm + 1);
                 data.putInt(LEVEL_KEY, 1);
             } else {
                 data.putInt(LEVEL_KEY, level + 1);
             }
             resetBreakthroughPreparation(player);
             if (player instanceof ServerPlayer serverPlayer) {
-                long durationTicks = enteringFoundation ? 190L : 140L;
+                long durationTicks = enteringRealm ? 190L : 140L;
                 data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, serverPlayer.level().getGameTime() + durationTicks);
-                BreakthroughEffects.start(serverPlayer, realm, level, enteringFoundation, true);
+                BreakthroughEffects.start(serverPlayer, realm, level, enteringRealm, true);
             }
             return BreakthroughResult.SUCCESS;
         }
@@ -384,7 +390,7 @@ public final class PlayerCultivationData {
         int injuryPenalty = getCultivationInjury(player);
         // Higher cultivation realms can absorb Qi more efficiently. The configured rate
         // remains the baseline: Qi Condensation uses 1x, Foundation Establishment uses 3x.
-        long realmMultiplier = getRealmIndex(player) == 0 ? 1L : 3L;
+        long realmMultiplier = getRealmIndex(player) == 0 ? 1L : getRealmIndex(player) == 1 ? 3L : 6L;
         long realmAdjustedGain = baseGain * realmMultiplier;
         long adjusted = realmAdjustedGain * flow * (100 - injuryPenalty) / 10000L;
         return Math.max(0L, adjusted);
