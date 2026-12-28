@@ -67,7 +67,8 @@ public final class ClientCultivationData {
     }
 
     public static boolean canBreakthrough() {
-        boolean realmTransition = (maxLevel == 15 && level == 15) || (maxLevel == 3 && level == 3);
+        boolean realmTransition = (maxLevel == 15 && level == 15)
+                || (maxLevel == 3 && level == 3 && stage.startsWith("Создание основы"));
         int requiredPreparation = realmTransition ? 100 : 25;
         boolean hasNextStep = level < maxLevel || realmTransition;
         return qi >= maxQi && hasNextStep && preparation >= requiredPreparation
