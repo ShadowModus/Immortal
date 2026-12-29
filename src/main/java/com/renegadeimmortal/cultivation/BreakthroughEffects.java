@@ -20,20 +20,21 @@ public final class BreakthroughEffects {
     /**
      * @param previousRealm сфера до прорыва
      * @param previousLevel уровень до прорыва
-     * @param enteringFoundation true только для перехода Сгущение Ци -> Создание основы
+     * @param enteringRealm true при переходе в следующую сферу
      * @param success результат прорыва
      */
     public static void start(ServerPlayer player, int previousRealm, int previousLevel,
-                             boolean enteringFoundation, boolean success) {
-        NetworkHandler.broadcastBreakthroughVfx(player,
-                enteringFoundation ? 1 : previousLevel + 1, enteringFoundation, success);
+                             boolean enteringRealm, boolean success) {
+        int targetRealm = success && enteringRealm ? previousRealm + 1 : previousRealm;
+        NetworkHandler.broadcastBreakthroughVfx(player, targetRealm,
+                enteringRealm ? 1 : previousLevel + 1, enteringRealm, success);
 
-        float pitch = enteringFoundation ? 0.72F
+        float pitch = enteringRealm ? 0.72F
                 : Math.max(0.82F, 1.45F - Math.min(15, previousLevel + 1) * 0.025F);
         if (success) {
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
-                    SoundSource.PLAYERS, enteringFoundation ? 1.35F : 0.65F, pitch);
-            if (enteringFoundation) {
+                    SoundSource.PLAYERS, enteringRealm ? 1.35F : 0.65F, pitch);
+            if (enteringRealm) {
                 player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                         SoundSource.PLAYERS, 1.0F, 0.65F);
             }

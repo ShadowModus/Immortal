@@ -308,7 +308,8 @@ public final class PlayerCultivationData {
             }
             resetBreakthroughPreparation(player);
             if (player instanceof ServerPlayer serverPlayer) {
-                long durationTicks = enteringRealm ? 190L : 140L;
+                // Блокировка длится столько же, сколько эффект у клиента.
+                long durationTicks = enteringRealm ? (realm == 1 ? 360L : 190L) : 140L;
                 data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, serverPlayer.level().getGameTime() + durationTicks);
                 BreakthroughEffects.start(serverPlayer, realm, level, enteringRealm, true);
             }
@@ -387,7 +388,7 @@ public final class PlayerCultivationData {
         data.putInt(REALM_KEY, 2);
         data.putInt(LEVEL_KEY, 1);
         resetBreakthroughPreparation(player);
-        data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, player.level().getGameTime() + 190L);
+        data.putLong(BREAKTHROUGH_LOCK_UNTIL_KEY, player.level().getGameTime() + 360L);
         BreakthroughEffects.start(player, 1, 3, true, true);
         return BreakthroughResult.SUCCESS;
     }

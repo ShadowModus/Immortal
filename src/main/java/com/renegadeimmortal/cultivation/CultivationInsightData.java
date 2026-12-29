@@ -1,6 +1,11 @@
 package com.renegadeimmortal.cultivation;
 
+import com.renegadeimmortal.network.InsightVfxPacket;
+import com.renegadeimmortal.network.NetworkHandler;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
 
@@ -133,6 +138,11 @@ public final class CultivationInsightData {
         return Math.min(3, getProgress(player, id) / CORE_PHASE_PROGRESS + 1);
     }
 
+    /** Вид ауры: 0 — устойчивость основы, 1..3 — этапы сжатия Ци. */
+    private static int vfxKind(Player player, String id) {
+        return CORE_COMPRESSION.equals(id) ? getPhase(player, id) : 0;
+    }
+
     public static boolean beginPractice(Player player, String id) {
         if (!isKnown(id) || isComplete(player, id) || !id.equals(requiredFor(player))) return false;
         CompoundTag root = data(player);
@@ -170,6 +180,12 @@ public final class CultivationInsightData {
         String key = PROGRESS_KEY + "_" + id;
         int progress = Math.min(getRequiredProgress(id), insights.getInt(key) + 1);
         insights.putInt(key, progress);
+        if (player instanceof ServerPlayer serverPlayer) {
+            boolean done = progress >= getRequiredProgress(id);
+            NetworkHandler.broadcastInsightVfx(serverPlayer,
+                    done ? InsightVfxPacket.Event.READY : InsightVfxPacket.Event.PRACTICE,
+                    vfxKind(player, id), progress / (float) getRequiredProgress(id));
+        }
         if (progress >= getRequiredProgress(id)) {
             insights.putBoolean("Ready_" + id, true);
             data(player).putString(ACTIVE_KEY, "");
@@ -182,6 +198,15 @@ public final class CultivationInsightData {
         if (!isKnown(id) || !id.equals(requiredFor(player))) return false;
         CompoundTag insights = insights(player);
         if (getProgress(player, id) < getRequiredProgress(id)) return false;
+        // Повторное подтверждение не должно проигрывать эффект заново.
+        if (!isComplete(player, id) && player instanceof ServerPlayer serverPlayer) {
+            NetworkHandler.broadcastInsightVfx(serverPlayer, InsightVfxPacket.Event.CONFIRMED,
+                    vfxKind(player, id), 1.0F);
+            serverPlayer.serverLevel().playSound(null, serverPlayer.blockPosition(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6F, 0.7F);
+            serverPlayer.serverLevel().playSound(null, serverPlayer.blockPosition(),
+                    SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8F, 1.3F);
+        }
         insights.putBoolean("Complete_" + id, true);
         insights.putBoolean("Ready_" + id, false);
         stopPractice(player);

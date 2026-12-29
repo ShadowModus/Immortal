@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "8";
+    private static final String PROTOCOL_VERSION = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RenegadeImmortal.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -33,16 +33,24 @@ public final class NetworkHandler {
                 InsightActionPacket::encode, InsightActionPacket::decode, InsightActionPacket::handle);
         CHANNEL.registerMessage(packetId++, BreakthroughVfxPacket.class,
                 BreakthroughVfxPacket::encode, BreakthroughVfxPacket::decode, BreakthroughVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, InsightVfxPacket.class,
+                InsightVfxPacket::encode, InsightVfxPacket::decode, InsightVfxPacket::handle);
     }
 
     public static void sync(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), SyncCultivationPacket.from(player));
     }
 
-    public static void broadcastBreakthroughVfx(ServerPlayer player, int stage,
-                                                  boolean foundationTransition, boolean success) {
+    public static void broadcastInsightVfx(ServerPlayer player, InsightVfxPacket.Event event,
+                                           int kind, float progress) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                BreakthroughVfxPacket.forPlayer(player, stage, foundationTransition, success));
+                new InsightVfxPacket(player.getId(), event, kind, progress));
+    }
+
+    public static void broadcastBreakthroughVfx(ServerPlayer player, int realm, int stage,
+                                                  boolean realmTransition, boolean success) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                BreakthroughVfxPacket.forPlayer(player, realm, stage, realmTransition, success));
     }
 
     public static void sendToServer(ToggleMeditationPacket packet) {
