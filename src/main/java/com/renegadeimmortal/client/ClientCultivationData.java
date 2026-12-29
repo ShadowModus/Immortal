@@ -74,7 +74,7 @@ public final class ClientCultivationData {
         int requiredFlow = coreRealmTransition ? 80 : 70;
         int requiredInjury = coreRealmTransition ? 15 : 25;
         boolean hasNextStep = level < maxLevel || realmTransition;
-        return qi >= maxQi && hasNextStep && preparation >= requiredPreparation
+        return qi >= maxQi && hasNextStep && (insightId.isEmpty() || insightComplete) && preparation >= requiredPreparation
                 && (!realmTransition || (ClientMeridianData.getFlowEfficiency() >= requiredFlow
                 && cultivationInjury <= requiredInjury));
     }

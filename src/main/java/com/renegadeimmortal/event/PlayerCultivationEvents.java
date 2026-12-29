@@ -5,6 +5,8 @@ import com.renegadeimmortal.cultivation.MeridianData;
 import com.renegadeimmortal.cultivation.CultivationInsightData;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.network.NetworkHandler;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -20,6 +22,28 @@ public final class PlayerCultivationEvents {
             MeridianData.getAverageIntegrity(player);
             NetworkHandler.sync(player);
         }
+    }
+
+    /**
+     * Forge не переносит getPersistentData() на новую сущность игрока после смерти и возврата из Энда,
+     * поэтому культивацию, меридианы и постижения копируем сами.
+     */
+    @SubscribeEvent
+    public void onPlayerClone(PlayerEvent.Clone event) {
+        CompoundTag old = event.getOriginal().getPersistentData();
+        if (!old.contains("RenegadeImmortal", Tag.TAG_COMPOUND)) return;
+        event.getEntity().getPersistentData().put("RenegadeImmortal", old.getCompound("RenegadeImmortal").copy());
+        PlayerCultivationData.stopMeditation(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) NetworkHandler.sync(player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) NetworkHandler.sync(player);
     }
 
     @SubscribeEvent

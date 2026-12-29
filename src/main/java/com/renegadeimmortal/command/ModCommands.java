@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.renegadeimmortal.cultivation.CultivationInsightData;
+import com.renegadeimmortal.cultivation.BreakthroughMessages;
 import com.renegadeimmortal.cultivation.PlayerCultivationData;
 import com.renegadeimmortal.cultivation.MeridianData;
 import com.renegadeimmortal.cultivation.MeridianCleansing;
@@ -104,22 +105,7 @@ public final class ModCommands {
 
     private static int breakthrough(ServerPlayer player) {
         BreakthroughResult result = PlayerCultivationData.attemptBreakthrough(player);
-        switch (result) {
-            case SUCCESS -> player.sendSystemMessage(Component.literal(
-                    "§6Прорыв свершился! Новая ступень: §e" + PlayerCultivationData.getStage(player)));
-            case FAILURE -> player.sendSystemMessage(Component.literal(
-                    "§cПрорыв не удался! Вы потеряли часть Ци, получили повреждение культивации и травмы меридианов."));
-            case CULTIVATION_LIMIT -> player.sendSystemMessage(Component.literal(
-                    "§eДостигнут предел текущего этапа культивации. Дальнейшие ступени появятся в следующих этапах развития мода."));
-            case INSUFFICIENT_MERIDIAN_QUALITY -> player.sendSystemMessage(Component.literal(
-                    "§cОснова не выдержит переход. Требуется эффективность меридианов не ниже 70% и повреждение культивации не выше 25%."));
-            case INSIGHT_REQUIRED -> player.sendSystemMessage(Component.literal(
-                    "§dНеобходимо постичь принцип следующей сферы. Используйте §e/cultivation insight status§d."));
-            case INSUFFICIENT_QI -> player.sendSystemMessage(Component.literal(
-                    "§cДля прорыва необходимо накопить полный запас Ци."));
-            case INSUFFICIENT_PREPARATION -> player.sendSystemMessage(Component.literal(
-                    "§eОснова ещё не готова. Для обычного прорыва требуется 25%, для перехода к Созданию основы — 100%."));
-        }
+        BreakthroughMessages.send(player, result);
         NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
     }
@@ -226,6 +212,7 @@ public final class ModCommands {
         }
         player.sendSystemMessage(Component.literal("§aВы сосредоточились на постижении: §e"
                 + CultivationInsightData.title(id) + "§a. Начните медитацию и сохраняйте покой."));
+        NetworkHandler.sync(player);
         return Command.SINGLE_SUCCESS;
     }
 

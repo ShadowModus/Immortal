@@ -29,8 +29,8 @@ public final class CultivationEffectsScreen extends InkScreen {
         text(g, "СЕЙЧАС", 116, 78, 180, GOLD, true);
         int damage = damageBonus(realm, level);
         double guard = defenseBonus(realm, level);
-        row(g, 30, 94, DAMAGE_ICON, "Урон", signed(damage) + "%", damage / 25.0D, 0xFFE0705C, null);
-        row(g, 30, 132, GUARD_ICON, "Защита", signed(guard) + "%", guard / 16.0D, 0xFF5FD0B8, null);
+        row(g, 30, 94, DAMAGE_ICON, "Урон", signed(damage) + "%", damage / 51.0D, 0xFFE0705C, null);
+        row(g, 30, 132, GUARD_ICON, "Защита", signed(guard) + "%", guard / 22.0D, 0xFF5FD0B8, null);
         row(g, 30, 170, QI_ICON, "Запас Ци", Long.toString(maxQi), realm == 0 ? 1.0D / 3.0D : 1.0D,
                 0xFF6FA8F0, null);
         int injury = ClientCultivationData.getCultivationInjury();
@@ -46,14 +46,14 @@ public final class CultivationEffectsScreen extends InkScreen {
         } else {
             boolean newRealm = (realm == 0 && level >= 15)
                     || (realm == 1 && level >= 3);
-            int nextRealm = newRealm ? 1 : realm;
+            int nextRealm = newRealm ? realm + 1 : realm;
             int nextLevel = newRealm ? 1 : level + 1;
             int nextDamage = damageBonus(nextRealm, nextLevel);
             double nextGuard = defenseBonus(nextRealm, nextLevel);
             long nextQi = newRealm ? (maxQi > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : maxQi * 3L) : maxQi;
-            row(g, 278, 94, DAMAGE_ICON, "Урон", signed(nextDamage) + "%", nextDamage / 25.0D,
+            row(g, 278, 94, DAMAGE_ICON, "Урон", signed(nextDamage) + "%", nextDamage / 51.0D,
                     0xFFE0705C, gain(nextDamage - damage));
-            row(g, 278, 132, GUARD_ICON, "Защита", signed(nextGuard) + "%", nextGuard / 16.0D,
+            row(g, 278, 132, GUARD_ICON, "Защита", signed(nextGuard) + "%", nextGuard / 22.0D,
                     0xFF5FD0B8, gain(nextGuard - guard));
             row(g, 278, 170, QI_ICON, "Запас Ци", Long.toString(nextQi),
                     nextRealm == 0 ? 1.0D / 3.0D : 1.0D, 0xFF6FA8F0, newRealm ? "×3" : null);
@@ -83,12 +83,15 @@ public final class CultivationEffectsScreen extends InkScreen {
 
     private static int damageBonus(int realm, int level) {
         if (level <= 0) return 0;
-        return realm == 0 ? level : 15 + Math.max(0, level - 1) * 5;
+        if (realm == 0) return level;
+        return realm == 1 ? 15 + Math.max(0, level - 1) * 5 : 35 + Math.max(0, level - 1) * 8;
     }
 
     private static double defenseBonus(int realm, int level) {
         if (level <= 0) return 0.0D;
-        return realm == 0 ? level * 0.5D : 10.0D + Math.max(0, level - 1) * 3.0D;
+        if (realm == 0) return level * 0.5D;
+        return realm == 1 ? 10.0D + Math.max(0, level - 1) * 3.0D
+                : Math.min(22.0D, 16.0D + Math.max(0, level - 1) * 3.0D);
     }
 
     private static String signed(double value) {

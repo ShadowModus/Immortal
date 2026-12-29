@@ -89,12 +89,13 @@ public final class CultivationInsightData {
 
     /** Description for the currently active phase, suitable for the cultivation book. */
     public static String practiceDescription(Player player, String id) {
+        if (FOUNDATION_STABILITY.equals(id)) return "Поток от 70%, травма до 25%";
         if (!CORE_COMPRESSION.equals(id)) return description(id);
-        int phase = Math.min(3, getProgress(player, id) / CORE_PHASE_PROGRESS + 1);
-        return switch (phase) {
-            case 1 -> "Этап 1/3 — выровняйте поток Ци. Нужны поток меридианов от 80% и травма не выше 15%.";
-            case 2 -> "Этап 2/3 — уплотняйте Ци постепенно. Нужны поток от 85%, травма не выше 10% и запас Ци от 75%.";
-            default -> "Этап 3/3 — удерживайте сжатую Ци. Нужны поток от 90%, травма не выше 5% и полный запас Ци.";
+        // Свиток вмещает две короткие строки, поэтому здесь только сами условия.
+        return switch (getPhase(player, id)) {
+            case 1 -> "Поток от 80%, травма до 15%";
+            case 2 -> "Поток 85%, травма 10%, Ци 75%";
+            default -> "Поток 90%, травма 5%, Ци 100%";
         };
     }
 

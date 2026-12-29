@@ -99,7 +99,10 @@ public final class CultivationScreen extends InkScreen {
             node(g, x, y, i < (int) Math.ceil(level * 15.0D / ClientCultivationData.getMaxLevel())
                     ? 0xFF7FF0E8 : 0xFF343A52);
         }
-        text(g, "Поток Ци: " + ClientMeridianData.getFlowEfficiency() + "%", 84, 193, 116, PAPER, true);
+        int needFlow = level == 15 && ClientCultivationData.getMaxLevel() == 15 ? 70
+                : level == 3 && ClientCultivationData.getStage().startsWith("Создание основы") ? 80 : 0;
+        text(g, "Поток Ци: " + ClientMeridianData.getFlowEfficiency() + "%" + (needFlow > 0 ? " из " + needFlow + "%" : ""),
+                84, 193, 116, ClientMeridianData.getFlowEfficiency() >= needFlow ? PAPER : 0xFFE0705C, true);
     }
 
     private void drawSpiritScroll(GuiGraphics g, boolean meditating, boolean full, int mouseX, int mouseY) {
@@ -112,7 +115,6 @@ public final class CultivationScreen extends InkScreen {
         boolean coreRealmTransition = ClientCultivationData.getStage().startsWith("Создание основы")
                 && ClientCultivationData.getLevel() == 3;
         boolean realmTransition = qiRealmTransition || coreRealmTransition;
-        int requiredFlow = coreRealmTransition ? 80 : qiRealmTransition ? 70 : 0;
         int requiredInjury = coreRealmTransition ? 15 : 25;
         condition(g, 144, realmTransition ? "Основа готова на 100%" : "Основа от 25%",
                 ClientCultivationData.getPreparation() >= (realmTransition ? 100 : 25));

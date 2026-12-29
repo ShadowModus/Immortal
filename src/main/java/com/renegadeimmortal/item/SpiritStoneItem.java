@@ -43,10 +43,9 @@ public final class SpiritStoneItem extends Item {
     }
 
     private int getStoredQi(ItemStack stack) {
-        if (!stack.getOrCreateTag().contains(STORED_QI)) {
-            stack.getOrCreateTag().putInt(STORED_QI, capacity);
-        }
-        return Math.max(0, Math.min(capacity, stack.getOrCreateTag().getInt(STORED_QI)));
+        var tag = stack.getTag();
+        if (tag == null || !tag.contains(STORED_QI)) return capacity;
+        return Math.max(0, Math.min(capacity, tag.getInt(STORED_QI)));
     }
 
     @Override
@@ -74,7 +73,8 @@ public final class SpiritStoneItem extends Item {
     public void onUseTick(Level level, LivingEntity living, ItemStack stack, int remainingUseDuration) {
         if (level.isClientSide || !(living instanceof ServerPlayer player)) return;
         if (remainingUseDuration % 2 == 0) spawnQiFlow(player, getStoredQi(stack));
-        if (remainingUseDuration % 20 != 0) return;
+        // Ци переходит только после полной секунды удержания: первый тик не считается.
+        if (remainingUseDuration == getUseDuration(stack) || remainingUseDuration % 20 != 0) return;
 
         int stored = getStoredQi(stack);
         long missing = PlayerCultivationData.getMaxQi(player) - PlayerCultivationData.getQi(player);
